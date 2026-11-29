@@ -7,9 +7,20 @@ local EDGE_FRACTION = 0.25
 
 local dragged_path = nil
 local overlay_win = nil
+local press_pos = nil
 
 -- Forward-declared so the file reads top-down: attach first, helpers below.
-local drop_target, show_overlay, hide_overlay
+local drop_target, show_overlay, hide_overlay, passthrough
+
+-- Recorded globally rather than with a buffer-local <LeftMouse> mapping: a
+-- click that moves focus into the tree arrives while another buffer is
+-- current, so a tree mapping would miss it.
+local LEFT_MOUSE = vim.keycode("<LeftMouse>")
+vim.on_key(function(key)
+	if key == LEFT_MOUSE then
+		press_pos = vim.fn.getmousepos()
+	end
+end, vim.api.nvim_create_namespace("tree_drag"))
 
 function M.attach(bufnr)
 	-- The press that starts a drag has already moved the cursor onto the node.
@@ -19,7 +30,19 @@ function M.attach(bufnr)
 	vim.keymap.set("n", "<LeftDrag>", function()
 		if not dragged_path then
 			local node = require("nvim-tree.api").tree.get_node_under_cursor()
-			if not (node and node.type ~= "directory" and not node.nodes) then
+			local is_file = node and node.type ~= "directory" and not node.nodes
+			local pressed_on_name = false
+			if is_file and press_pos and press_pos.winid == vim.api.nvim_get_current_win() then
+				local line = vim.api.nvim_buf_get_lines(bufnr, press_pos.line - 1, press_pos.line, false)[1] or ""
+				local name_start, name_end = line:find(node.name, 1, true)
+				pressed_on_name = name_start ~= nil
+					and press_pos.column >= name_start
+					and press_pos.column <= name_end
+			end
+			-- Anything else, such as dragging the separator to resize the
+			-- tree, keeps Neovim's default drag behaviour.
+			if not pressed_on_name then
+				passthrough("<LeftDrag>")
 				return
 			end
 			dragged_path = node.absolute_path
@@ -38,6 +61,7 @@ function M.attach(bufnr)
 		dragged_path = nil
 		hide_overlay()
 		if not path then
+			passthrough("<LeftRelease>")
 			return
 		end
 
@@ -121,6 +145,12 @@ function hide_overlay()
 		vim.api.nvim_win_close(overlay_win, true)
 	end
 	overlay_win = nil
+end
+
+-- Feeds the mouse key back unmapped, so Neovim runs its default handler at
+-- the position of the event that triggered the mapping.
+function passthrough(key)
+	vim.api.nvim_feedkeys(vim.keycode(key), "ni", false)
 end
 
 return M

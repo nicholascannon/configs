@@ -123,8 +123,14 @@ install_omp_plugins() {
 
   add_omp_marketplace anthropics/claude-plugins-official
 
-  [ -d "$HOME/.omp/plugins/node_modules/superpowers" ] \
-    || omp plugin install superpowers@claude-plugins-official
+  local plugin
+  for plugin in superpowers aws-core; do
+    [ -d "$HOME/.omp/plugins/node_modules/$plugin" ] \
+      || omp plugin install "$plugin@claude-plugins-official"
+    # A plugin record can sit at enabled:false (install does not guarantee the
+    # flag), and a disabled plugin's skills are invisible to omp sessions.
+    omp plugin enable "$plugin"
+  done
 }
 
 install_vscode_extensions() {

@@ -829,6 +829,10 @@ require("lazy").setup({
 			-- Tree persists across tabs like a VSCode/Zed sidebar instead of being
 			-- scoped to the tab it was opened in.
 			tab = { sync = { open = true, close = true } },
+			on_attach = function(bufnr)
+				require("nvim-tree.api").config.mappings.default_on_attach(bufnr)
+				require("tree_drag").attach(bufnr)
+			end,
 		},
 		config = function(_, opts)
 			require("nvim-tree").setup(opts)

@@ -59,6 +59,7 @@ STEPS=(
   link_ghostty_config
   install_omp_plugins
   install_vscode_extensions
+  install_git_hooks
 )
 
 main() {
@@ -134,6 +135,12 @@ install_vscode_extensions() {
   for ext in "${VSCODE_EXTENSIONS[@]}"; do
     grep -qix "$ext" <<<"$installed" || code --install-extension "$ext"
   done
+}
+
+# Hooks live in tracked .githooks/; git ignores them unless pointed there.
+# Repo-local config (not committed), so this re-applies on every machine.
+install_git_hooks() {
+  git config core.hooksPath .githooks
 }
 
 # `marketplace add` exits 1 if the marketplace is already registered.

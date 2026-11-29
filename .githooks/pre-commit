@@ -1,0 +1,14 @@
+#!/bin/bash
+# Runs the nvim smoke test when the commit touches packages/nvim/ so a broken
+# config never lands. Enabled by `git config core.hooksPath .githooks` in
+# install.sh.
+#
+# Validates the working tree, not the staged snapshot: committing only part of
+# an nvim change tests the whole file either way.
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+git diff --cached --quiet -- packages/nvim && exit 0
+
+exec "$REPO_DIR/scripts/nvim-smoke.sh"

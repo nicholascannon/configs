@@ -1,5 +1,5 @@
 modelRoles:
-  default: openrouter/deepseek/deepseek-v4.1-flash-1017:high
+  default: openrouter/z-ai/glm-5.3-flash:high
   slow: openrouter/z-ai/glm-5.3:high
   smol: openrouter/deepseek/deepseek-v4.1-flash-1017:low
   vision: openrouter/z-ai/glm-5.3-flash:low

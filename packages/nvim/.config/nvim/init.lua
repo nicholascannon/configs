@@ -434,6 +434,19 @@ require("lazy").setup({
 		},
 	},
 
+	-- Image display via the kitty graphics protocol (Ghostty). Renders image
+	-- files opened as buffers; markdown integration is off so markview keeps
+	-- sole ownership of markdown rendering.
+	{
+		"3rd/image.nvim",
+		build = false, -- magick_cli processor shells out to ImageMagick, no luarocks needed
+		opts = {
+			backend = "kitty",
+			processor = "magick_cli",
+			integrations = { markdown = { enabled = false } },
+		},
+	},
+
 	-- Statusline (replaces vim-airline)
 	{
 		"nvim-lualine/lualine.nvim",
@@ -891,7 +904,48 @@ require("lazy").setup({
 					.. "done; } | awk '!seen[$0]++'",
 			}
 
+			local previewers = require("telescope.previewers")
+			local image_extensions = { png = true, jpg = true, jpeg = true, gif = true, webp = true, bmp = true, avif = true, heic = true }
+			local preview_image
+			local preview_token = 0
+
+			local function clear_preview_image()
+				preview_token = preview_token + 1
+				if preview_image then
+					preview_image:clear()
+					preview_image = nil
+				end
+			end
+
+			-- Telescope's default maker prints "Binary cannot be previewed" for images;
+			-- draw them with image.nvim instead. The token drops renders that were
+			-- scheduled for a selection the user has already moved past.
+			local function buffer_previewer_maker(filepath, bufnr, opts)
+				clear_preview_image()
+				if not image_extensions[vim.fn.fnamemodify(filepath, ":e"):lower()] then
+					return previewers.buffer_previewer_maker(filepath, bufnr, opts)
+				end
+				local token = preview_token
+				vim.schedule(function()
+					if token ~= preview_token or not vim.api.nvim_win_is_valid(opts.winid) then
+						return
+					end
+					preview_image = require("image").from_file(filepath, { window = opts.winid, buffer = bufnr })
+					if preview_image then
+						preview_image:render()
+					end
+				end)
+			end
+
+			vim.api.nvim_create_autocmd("FileType", {
+				pattern = "TelescopePrompt",
+				callback = function(args)
+					vim.api.nvim_create_autocmd("BufWinLeave", { buffer = args.buf, callback = clear_preview_image })
+				end,
+			})
+
 			telescope.setup({
+				defaults = { buffer_previewer_maker = buffer_previewer_maker },
 				pickers = {
 					find_files = { find_command = find_command },
 				},

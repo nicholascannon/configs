@@ -12,7 +12,7 @@ font-thicken = true
 
 scrollback-limit = 100000000
 
-window-inherit-working-directory = false
+# window-inherit-working-directory = false
 window-width = 105
 window-height = 38
 

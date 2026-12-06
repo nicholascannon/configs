@@ -6,7 +6,6 @@
   "defaultThinkingLevel": "high",
   "packages": [
     "npm:pi-vim",
-    "npm:pi-mcp-adapter",
     "npm:pi-subagents",
     "npm:pi-lens",
     "npm:@juicesharp/rpiv-ask-user-question",
@@ -27,7 +26,5 @@
     "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
   },
-  "extensions": [
-    "-builtin:mcp"
-  ]
+  "extensions": []
 }

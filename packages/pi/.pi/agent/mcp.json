@@ -4,13 +4,15 @@
       "url": "https://mcp.context7.com/mcp",
       "headers": {
         "CONTEXT7_API_KEY": "${CONTEXT7_API_KEY}"
-      }
+      },
+      "exposure": "direct"
     },
     "github": {
       "url": "https://api.githubcopilot.com/mcp",
       "headers": {
         "Authorization": "!echo Bearer $(gh auth token)"
-      }
+      },
+      "exposure": "direct"
     },
     "aws-mcp": {
       "command": "uvx",
@@ -20,7 +22,8 @@
         "--skip-auth",
         "--metadata",
         "INSTALL_SOURCE=agent-toolkit-core"
-      ]
+      ],
+      "exposure": "direct"
     }
   }
 }

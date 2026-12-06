@@ -1,6 +1,4 @@
 -- Neovim config — native LSP, Treesitter, modern stack.
--- Independent of the classic vim setup (~/.vimrc, ~/.coc.vim).
--- Migrated from coc.nvim.
 
 --------------------------------------------------------------------
 -- Leader (set before plugins so mappings register correctly)
@@ -15,7 +13,7 @@ vim.g.maplocalleader = "\\"
 pcall(dofile, vim.fn.stdpath("config") .. "/local.lua")
 
 --------------------------------------------------------------------
--- Editor settings (ported from .vimrc)
+-- Editor settings
 --------------------------------------------------------------------
 local opt = vim.opt
 opt.termguicolors = true
@@ -48,7 +46,7 @@ vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "TermLeave" }, {
 })
 
 --------------------------------------------------------------------
--- Editing keymaps (ported verbatim from .vimrc)
+-- Editing keymaps
 --------------------------------------------------------------------
 local map = vim.keymap.set
 
@@ -1047,6 +1045,24 @@ require("lazy").setup({
 	{
 		"mason-org/mason.nvim",
 		opts = {},
+		config = function(_, opts)
+			require("mason").setup(opts)
+			-- Headless runs (the smoke test) quit before an install could finish.
+			if #vim.api.nvim_list_uis() == 0 then
+				return
+			end
+			-- mason-lspconfig's ensure_installed only accepts LSP servers, so the
+			-- formatters conform runs are installed here.
+			local registry = require("mason-registry")
+			registry.refresh(vim.schedule_wrap(function()
+				for _, name in ipairs({ "prettier", "biome" }) do
+					local ok, pkg = pcall(registry.get_package, name)
+					if ok and not pkg:is_installed() and not pkg:is_installing() then
+						pkg:install()
+					end
+				end
+			end))
+		end,
 	},
 	{
 		"mason-org/mason-lspconfig.nvim",

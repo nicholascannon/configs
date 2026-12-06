@@ -133,6 +133,8 @@ The `pi` package stows `~/.pi/agent/mcp.json`. Tracked files must contain no sec
 
 - **aws-mcp** — AWS's managed MCP server via `uvx mcp-proxy-for-aws-cli`; same endpoint as Claude Code's `aws-core` plugin. Requires `uv`, plus a valid AWS SSO session — when `aws sso login` has expired it fails with a misleading `Invalid request parameters`.
 
+Sessions do not use `mcp.json` directly: the `pi-mcp-adapter` extension (`settings.json`) replaces Pi's built-in MCP and keeps its own tracked `mcp-adapter.json` for adapter settings and tool-exposure overrides (`directTools`). The adapter reads `mcp.json` for server definitions, but entries it persists there hold a full copy that shadows later `mcp.json` edits — after changing `mcp.json`, check `mcp-adapter.json` for drift and run `pi-mcp-adapter doctor` to verify.
+
 Unlike Claude Code and omp, pi has no built-in GitHub tool, which is why the MCP server is pi-only.
 
 ## Scripts

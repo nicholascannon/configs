@@ -59,6 +59,7 @@ STEPS=(
   link_configs
   link_ghostty_config
   install_omp_plugins
+  install_pi_skills
   install_vscode_extensions
   install_git_hooks
 )
@@ -132,6 +133,15 @@ install_omp_plugins() {
     # flag), and a disabled plugin's skills are invisible to omp sessions.
     omp plugin enable "$plugin"
   done
+}
+
+install_pi_skills() {
+  # Agent skills live in ~/.agents/skills (machine-local, like omp plugins):
+  # Pi discovers that path natively, and the skills CLI keeps it updatable.
+  # Claude Code ignores it, so its mattpocock-skills plugin stays the sole
+  # provider there — no double-loading. Run from $HOME so the CLI's project
+  # detection resolves to global scope instead of this repo.
+  ( cd "$HOME" && npx -y skills@latest add mattpocock/skills -a pi -y )
 }
 
 install_vscode_extensions() {

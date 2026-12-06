@@ -15,9 +15,11 @@
       "enabled": false
     },
     "model": {
+      "enabled": true,
       "icon": "hide"
     },
     "thinking": {
+      "enabled": true,
       "icon": "hide"
     },
     "context-capacity": {
@@ -26,6 +28,11 @@
       "textColor": "muted"
     },
     "context-bar": {
+      "enabled": true,
+      "icon": "hide"
+    },
+    "total-cost": {
+      "enabled": true,
       "icon": "hide"
     },
     "cache-read": {
@@ -38,9 +45,11 @@
       "icon": "hide"
     },
     "location": {
+      "enabled": true,
       "icon": "hide"
     },
     "branch": {
+      "enabled": true,
       "icon": "hide"
     },
     "provider-status": {

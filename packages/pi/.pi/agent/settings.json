@@ -1,18 +1,15 @@
 {
-  "lastChangelogVersion": "0.85.1",
-  "theme": "brogrammer",
+  "lastChangelogVersion": "1.8.0",
+  "theme": "aero",
   "defaultProvider": "openrouter",
   "defaultModel": "deepseek/deepseek-v4-flash",
   "defaultThinkingLevel": "high",
   "packages": [
     "npm:pi-vim",
-    "git:github.com/obra/superpowers",
     "npm:pi-mcp-adapter",
     "npm:pi-subagents",
     "npm:pi-lens",
-    "npm:pi-caveman",
     "npm:@juicesharp/rpiv-todo",
-    "npm:pi-cc-header",
     "npm:pi-fancy-footer",
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:pi-web-access"
@@ -23,16 +20,13 @@
   "tuiMode": "regular",
   "quietStartup": true,
   "clearOnStart": true,
-  "ccHeader": {
-    "color": "b",
-    "ver": 1,
-    "grad": true,
-    "lines": true,
-    "pkg": true,
-    "speed": 50,
-    "slogan": "Code something that makes you proud",
-    "sloganOn": true,
-    "sloganColor": true,
-    "disabled": false
-  }
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
+  },
+  "extensions": [
+    "-builtin:mcp"
+  ]
 }

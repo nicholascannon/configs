@@ -44,6 +44,8 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 | `rex`     | `~/.config/rex/`        | Rex `init.lua` (keybindings; app preferences live in macOS defaults, untracked) |
 | `ghostty` | (manual symlink)        | Ghostty terminal theme                                        |
 
+**Pi agent skills:** `~/.agents/skills/` is machine-local (like omp plugins) and holds the mattpocock skills installed by `install.sh` via the [skills CLI](https://skills.sh) (`npx skills add mattpocock/skills -a pi -y`), plus the untracked `rex` stub. Pi discovers `~/.agents/skills/` natively; Claude Code does not, so its `mattpocock-skills` plugin remains the sole provider there — no double-loading. The step runs from `$HOME` so the CLI's project detection resolves to global scope rather than installing into this repo. Update skills with `npx skills update -g`. The Aero Pi theme (`packages/pi/.pi/agent/themes/aero.json`) mirrors the nvim Aero palette by hand; there is no shared palette source of truth between them (same situation as the Zed/nvim pair).
+
 ## Architecture Notes
 
 **Scripts:** `scripts/` holds standalone helpers that `install.sh` does not call. `vim-install.sh` is the legacy vim bootstrap, kept but unused. `bake-bust.py <model.glb> [out.bin]` bakes the mesh the nvim splash rasterizes (stdlib only). Scripts `cd` to the repo root before running stow.

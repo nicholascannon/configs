@@ -181,7 +181,7 @@ remove_drifted_targets() {
         echo "removed drifted $target"
         rm -f "$target"
       fi
-    done < <(find "packages/$pkg" -type f -print0)
+    done < <(find "packages/$pkg" \( -type f -o -type l \) -print0)
   done
 }
 

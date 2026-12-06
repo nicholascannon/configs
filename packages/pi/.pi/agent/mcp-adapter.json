@@ -1,0 +1,17 @@
+{
+  "settings": {
+    "mcpFooterStatus": "off"
+  },
+  "mcpServers": {
+    "context7": {
+      "protocolVersion": "auto",
+      "directTools": true
+    },
+    "github": {
+      "directTools": true
+    },
+    "sequential-thinking": {
+      "directTools": true
+    }
+  }
+}

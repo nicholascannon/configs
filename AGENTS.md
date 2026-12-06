@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## What This Is
 
-Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/). Each directory under `packages/` is a stow package that symlinks into `$HOME` (or a specific target). No build system, no tests, no CI.
+Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/). Each directory under `packages/` is a stow package that symlinks into `$HOME` (or a specific target). No build system or CI. The only test is the nvim smoke test, which the pre-commit hook runs when a commit touches `packages/nvim/`.
 
 ## Commands
 
@@ -15,7 +15,10 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/). E
 ./install.sh
 
 # Stow a single package manually
-stow --dir=packages --target="$HOME" --verbose --restow <package>
+stow --no-folding --dir=packages --target="$HOME" --restow <package>
+
+# Check the nvim config boots without errors (installs missing plugins)
+./scripts/nvim-smoke.sh
 
 # Ghostty config lives outside $HOME, symlinked separately
 ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mitchellh.ghostty/config"
@@ -50,30 +53,27 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 
 **Scripts:** `scripts/` holds standalone helpers that `install.sh` does not call. `vim-install.sh` is the legacy vim bootstrap, kept but unused. `bake-bust.py <model.glb> [out.bin]` bakes the mesh the nvim splash rasterizes (stdlib only). Scripts `cd` to the repo root before running stow.
 
-**Stow symlink drift:** external tools (e.g. aicodemetricsd rewriting `~/.claude/settings.json`) atomically replace symlinks with real files, which makes stow fail. `install.sh` runs `remove_drifted_targets` before restowing: for every file tracked under `packages/<pkg>/`, it deletes whatever sits at the matching `$HOME` path unless it is the repo file. Untracked files are never touched. This repo must stay source of truth.
+**Stow symlink drift:** external tools (e.g. aicodemetricsd rewriting `~/.claude/settings.json`) atomically replace symlinks with real files, which makes stow fail. `install.sh` runs `remove_drifted_targets` before restowing: for every file or symlink under `packages/<pkg>/`, it deletes whatever sits at the matching `$HOME` path unless it is the repo file. Untracked files are never touched. This repo must stay source of truth.
 
 **No folding:** `install.sh` stows with `--no-folding`, so stow always creates real directories and links individual files. Without it, a missing target dir (e.g. `~/.pi-lens`) would be folded into a symlink to the repo, and the tool's runtime logs and caches would land in the repo.
 
 **omp config drift:** omp reads its config from `~/.omp/agent/config.yml`, which lives inside its runtime dir next to the session databases. The drift repair above covers it. Everything else under `~/.omp/` — `agent.db*`, `sessions/`, `logs/`, `natives/`, `run/`, `cache/`, `plugins/` (installed plugin content and registries), `marketplaces.json`, `terminal-sessions/` — is machine-local runtime state and must never be stowed. omp also discovers rules, skills, and commands from `.claude/` (toggle user scope with `skills.enableClaudeUser` / `commands.enableClaudeUser` in `~/.omp/agent/config.yml`), so the `claude` package feeds it too.
 
-**omp shared context, skills, and MCP:** `packages/omp/.omp/agent/AGENTS.md` is a repo-internal symlink to `packages/claude/.claude/CLAUDE.md` — the same chain the `pi` package uses — so one tracked file feeds Claude Code, pi, and omp (omp loads it as the native user-level context file, highest priority). `packages/omp/.omp/agent/mcp.json` owns omp's user MCP servers (context7, same env-var key pattern as pi); the github MCP server from `packages/pi/.pi/agent/mcp.json` is deliberately not carried over because omp ships a built-in `github` tool. install.sh registers `anthropics/claude-plugins-official`, installs `superpowers` and `aws-core` from it when missing from `~/.omp/plugins/node_modules`, then runs `omp plugin enable <name>` unconditionally: a plugin record can sit at `enabled: false` in `installed_plugins.json`, and a disabled plugin's skills are invisible to omp sessions (this is what once made a fresh session report no superpowers skills). Claude Code has superpowers disabled (`false` in `enabledPlugins`) in favour of `mattpocock-skills`, so only omp uses superpowers; `aws-core` mirrors the `enabledPlugins` entry in `packages/claude/.claude/settings.json`. The Claude Code install alone is not enough: omp only reads the skills through its own plugin manifest. `installed_plugins.json` stays untracked: per-machine runtime state with absolute install paths — the `enabled` flag gap it once exposed is covered by the unconditional enable in install.sh. The official catalog can lag the obra marketplace's latest. The marketplace registry and cache (`~/.omp/marketplaces.json`, `~/.omp/plugins/installed_plugins.json`, `cache/`) are runtime state, untracked. Upgrade with `omp plugin upgrade superpowers@claude-plugins-official`; `marketplace.autoUpdate` in `config.yml` can auto-refresh. No dependency on the pi package and no bun requirement.
+**omp shared context, skills, and MCP:**
+
+- `packages/omp/.omp/agent/AGENTS.md` is a symlink to `packages/claude/.claude/CLAUDE.md`, as in the `pi` package, so one tracked file feeds Claude Code, pi and omp.
+- `packages/omp/.omp/agent/mcp.json` owns omp's user MCP servers (context7). It omits pi's github server because omp has a built-in `github` tool.
+- `install.sh` installs `superpowers` and `aws-core` from `anthropics/claude-plugins-official`. omp needs its own install; it does not read Claude Code's plugins. `install.sh` also runs `omp plugin enable` every time, because a disabled plugin's skills are invisible to omp sessions.
+- Only omp uses `superpowers`. Claude Code disables it in favour of `mattpocock-skills`.
+- Upgrade with `omp plugin upgrade superpowers@claude-plugins-official`.
 
 **Claude skills:** `packages/claude/.claude/skills/` holds hand-written skills. `skills/synced/` is gitignored — it receives work-org skills synced onto the machine and must never be committed. omp loads this directory because `skills.enableClaudeUser: true` (while `commands.enableClaudeUser` is `false`).
 
 **Claude plugins:** `settings.json` enables `aws-core`, whose MCP server launches via `uvx`, so `uv` is in `BREW_PACKAGES`. If it fails to connect, check `uv` first.
 
-**Claude output style:** `outputStyle` is currently `Concise`. `packages/claude/.claude/output-styles/simplified-technical-english.md` is kept as an optional style (not active) that sets the response register to ASD-STE100 Simplified Technical English, with RFC-2119 keywords for requirements. `keep-coding-instructions: true` retains Claude Code's built-in software engineering instructions; without that field the style replaces them. The `caveman` plugin was uninstalled because its `SessionStart`/`UserPromptSubmit` hooks injected a competing register on every prompt.
+**Claude output style:** `outputStyle` is `Concise`. The `simplified-technical-english` style is kept but inactive. `/config` writes `outputStyle` to `.claude/settings.local.json`, which overrides the stowed setting; delete the key there if the style silently reverts.
 
-Levers to revisit if the style degrades:
-
-- **Style silently reverts.** The `/config` picker writes `outputStyle` into `.claude/settings.local.json` (gitignored), which outranks the stowed `packages/claude/.claude/settings.json`. Delete the key there instead of re-picking from the menu.
-- **Responses run long.** The `Response scope` section carries the length control, and it comes first in the file for that reason. Grammar rules alone do not shorten a response — an earlier draft had only grammar rules and produced 40-sentence answers.
-- **Context cost.** The whole style ships with every request. It is deliberately 81 lines. A 213-line draft with a 42-row vocabulary table and calibration examples scored no better on the same test questions, and neither did replacing its enumerated filler and adjective lists with principles — so prefer principles when trimming further.
-- **Requirements block noise.** The block renders only when a response uses 2 or more RFC-2119 keywords. Change the threshold in the style file.
-- **Answers too shallow.** Raise the 5-sentence default in `Response scope`. Validated against `bighit-serverless` on a lookup question, a two-part cleanup question, and an "explain how X works" question.
-- **Full revert.** Set `outputStyle` back to `Concise` in `packages/claude/.claude/settings.json`.
-
-**Notifications:** Claude Code's built-in `preferredNotifChannel` (auto → Ghostty) handles them; there are no global hooks. Formatting hooks are per-repo, since tooling differs between repos.
+**Notifications:** Claude Code's built-in `preferredNotifChannel` (auto → Ghostty) handles them; the only global hook is Rex's `SessionStart` hook. Formatting hooks are per-repo, since tooling differs between repos.
 
 **Cursor and VS Code package paths:** `packages/cursor/` and `packages/vscode/` mirror `~/Library/Application Support/{Cursor,Code}/User/`, so stow descends into the existing app dir and links only `settings.json` and `keybindings.json` — `History/`, `globalStorage/`, and `workspaceStorage/` stay untracked. Extensions and `~/.cursor/mcp.json` are deliberately not tracked.
 
@@ -87,7 +87,7 @@ Levers to revisit if the style degrades:
   `~/.claude.json` is runtime state (caches, counters, oauth, absolute paths) and
   is deliberately not stowed, so servers must be re-added on a fresh machine.
   Expected user-scope servers: `context7`
-  (`claude mcp add context7 --scope user -- npx -y @upstash/context7-mcp --api-key <key>`;
+  (`claude mcp add --transport http --scope user context7 https://mcp.context7.com/mcp --header "CONTEXT7_API_KEY: <key>"`;
   key from the password manager, never committed). Verify with `claude mcp get context7`.
   CC stores the context7 key as a plaintext header inside untracked `~/.claude.json`; never copy
   that literal into a tracked file.
@@ -98,6 +98,8 @@ are tracked in this public repo, so they hold no secrets. Both runtimes expand `
 `~/.zshrc.local` per machine) and the pi github server (official remote
 `https://api.githubcopilot.com/mcp`, replacing the archived npx package) authenticates with
 `"Authorization": "!echo Bearer $(gh auth token)"` — no PAT stored anywhere.
+Pi's `aws-mcp` server reports `Invalid request parameters` when the AWS SSO session has
+expired. Fix it with `aws sso login`.
 
 **Zed personal/work toggle:** `packages/zed/.config/zed/settings.json` has commented-out blocks for work machine (copilot_chat provider) vs personal machine (openrouter provider). Swap by uncommenting the relevant block.
 

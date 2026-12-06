@@ -1,145 +1,134 @@
 # Configs
 
-Personal dotfiles for macOS (Apple Silicon), managed with [GNU Stow](https://www.gnu.org/software/stow/). Each directory under `packages/` is a stow package that links into `$HOME`.
+Personal dotfiles for macOS (Apple Silicon), managed with
+[GNU Stow](https://www.gnu.org/software/stow/). Each directory under
+`packages/` holds the config for one tool and is symlinked into place.
 
-## Setting up a new machine
+## Usage
 
-Do steps 1–5 **before** running `install.sh`. Do steps 6–10 **after**.
-
-### Before `install.sh`
-
-1. **Install the Xcode Command Line Tools** (provides `git`):
-   ```sh
-   xcode-select --install
-   ```
-2. **Install [Homebrew](https://brew.sh/)** and make sure `brew` is on your `PATH` in the current shell:
-   ```sh
-   eval "$(/opt/homebrew/bin/brew shellenv)"
-   brew --version
-   ```
-3. **Install the apps you use.** `install.sh` does not install them: Ghostty, VS Code (with the `code` command on `PATH`: command palette → "Shell Command: Install 'code' command in PATH"), and any others.
-4. **Install [oh-my-zsh](https://ohmyz.sh/)** without letting it overwrite `.zshrc`:
-   ```sh
-   RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-   ```
-   `install.sh` clones powerlevel10k and the zsh plugins into `~/.oh-my-zsh/custom` and fails if that directory does not exist.
-5. **Clone this repo**:
-   ```sh
-   git clone https://github.com/nicholascannon/configs.git ~/configs
-   cd ~/configs
-   ```
-
-Then run it. It is safe to re-run at any time:
+Run this after the [new machine setup](#new-machine-setup), and again whenever
+packages or dependencies change:
 
 ```sh
 ./install.sh
 ```
 
-### After `install.sh`
+It installs Homebrew dependencies, links the configs, and sets up editor and
+agent plugins. It is safe to re-run.
 
-1. **Open a new terminal** so `.zshrc` loads (it expects `fnm`, `fzf`, `zoxide` and powerlevel10k).
-2. **Install Node** (`fnm` installs no version by itself; the omp MCP servers and project tooling need `node` and `npx`):
-   ```sh
-   fnm install --lts
-   fnm default lts-latest
-   ```
-3. **Set up GitHub access:**
-   ```sh
-   gh auth login
-   ```
-   The credential helper is already in `packages/git`, so choose HTTPS and decline the offer to configure git.
-4. **Set up your git identity and commit signing** (see the next section).
-5. **Recreate machine-local files** that are deliberately not in this repo:
-    - `~/.zshrc.local` — secrets and work-specific aliases, env vars and PATH entries. `.zshrc` sources it only if it exists. Include `export CONTEXT7_API_KEY=<key from context7.com>` — pi and omp read it from the environment.
-    - `~/.aws/config` and `aws sso login` for the AWS profiles you use.
-    - User-scoped Claude Code MCP servers (see "Claude Code" below), after you install Claude Code.
+> [!WARNING]
+> This repo is the source of truth. `install.sh` deletes any existing file that
+> sits where a tracked config should link. Back up configs you want to keep.
+
+To link a single package:
+
+```sh
+stow --no-folding --dir=packages --target="$HOME" --restow <package>
+```
+
+## New machine setup
+
+### 1. Install prerequisites
+
+Install the Xcode Command Line Tools and [Homebrew](https://brew.sh/), then put
+`brew` on your `PATH`:
+
+```sh
+xcode-select --install
+eval "$(/opt/homebrew/bin/brew shellenv)"
+```
+
+Install [oh-my-zsh](https://ohmyz.sh/):
+
+```sh
+RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL \
+  https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+```
+
+Install the apps you use, such as Ghostty, VS Code and Claude Code.
+`install.sh` only configures them. For VS Code extensions, also run
+"Shell Command: Install 'code' command in PATH" from its command palette.
+
+### 2. Clone and install
+
+```sh
+git clone https://github.com/nicholascannon/configs.git ~/configs
+cd ~/configs
+./install.sh
+```
+
+### 3. Install Node and log in to GitHub
+
+Open a new terminal so `.zshrc` loads, then:
+
+```sh
+fnm install --lts
+fnm default lts-latest
+gh auth login
+```
+
+Choose HTTPS and decline the offer to configure git; this repo already does.
+
+### 4. Add machine-local config
+
+These stay out of the repo because they hold secrets or per-machine settings:
+
+- **Git:** see [Git identity and signing](#git-identity-and-signing).
+- **Shell:** put secrets and work-specific aliases in `~/.zshrc.local`. Pi and
+  omp need `export CONTEXT7_API_KEY=<key>` there.
+- **AWS:** create `~/.aws/config`, then run `aws sso login`.
+- **Claude Code:** register the Context7 MCP server:
+
+  ```sh
+  claude mcp add --transport http --scope user context7 \
+    https://mcp.context7.com/mcp --header "CONTEXT7_API_KEY: <key>"
+  ```
+
+Get a Context7 key at [context7.com](https://context7.com).
 
 ## Git identity and signing
 
-`packages/git` stows shared settings to `~/.config/git/config` (pager, push, fetch, `gh` credential helper) and the global ignore file. Identity and signing are per-machine and stay out of this public repo. They go in `~/.gitconfig`, which git reads after the stowed file.
+Identity and signing live in `~/.gitconfig`, outside this public repo.
 
-Use `git config --file ~/.gitconfig`, not `--global`. When `~/.gitconfig` does not exist yet, `--global` writes into the stowed file in this repo.
+1. Create a GPG key, or import an existing one with `gpg --import <file>`:
 
-1. Create or import a GPG key.
-
-   New key:
    ```sh
    gpg --quick-generate-key "Your Name <you@example.com>" ed25519 sign 2y
    ```
-   Existing key from the old machine:
+
+2. Find the key ID, which is the part after `ed25519/`:
+
    ```sh
-   # old machine
-   gpg --export-secret-keys --armor <KEYID> > key.asc
-   # new machine
-   gpg --import key.asc && rm key.asc
+   gpg --list-secret-keys --keyid-format=long
    ```
-2. Find the long key ID: `gpg --list-secret-keys --keyid-format=long` (the part after `ed25519/`).
-3. Write the per-machine config:
+
+3. Configure git. Do not use `--global`: it writes to the tracked config in this
+   repo if `~/.gitconfig` does not exist.
+
    ```sh
-   git config --file ~/.gitconfig user.name  "Your Name"
+   git config --file ~/.gitconfig user.name "Your Name"
    git config --file ~/.gitconfig user.email "you@example.com"
-   git config --file ~/.gitconfig user.signingkey <KEYID>
+   git config --file ~/.gitconfig user.signingkey <key-id>
    git config --file ~/.gitconfig commit.gpgsign true
    ```
-4. Add the public key to GitHub (Settings → SSH and GPG keys → New GPG key):
+
+4. Add the public key to [GitHub](https://github.com/settings/keys). Its email
+   must be verified on your account.
+
    ```sh
-   gpg --armor --export <KEYID>
+   gpg --armor --export <key-id>
    ```
-   The email on the key must be a verified email on your GitHub account.
-5. Restart the agent so it reads the stowed `gpg-agent.conf` (pinentry-mac and a long passphrase cache): `gpgconf --kill gpg-agent`.
-6. Check: `git commit --allow-empty -m "test" && git log --show-signature -1`, then undo it with `git reset --hard HEAD~1`.
 
-SSH keys are not tracked. If you use one for a private repo, create it, add it to GitHub, and add a `Host github.com` block with `AddKeysToAgent yes` and `UseKeychain yes` to `~/.ssh/config`.
+5. Restart the GPG agent and check that signing works:
 
-## What `install.sh` does
+   ```sh
+   gpgconf --kill gpg-agent
+   echo test | gpg --clearsign
+   ```
 
-Runs these steps in order with a progress line per step:
+## Troubleshooting
 
-1. Installs Homebrew formulae (see `BREW_PACKAGES` in the script) and the Meslo Nerd Font cask.
-2. Clones powerlevel10k, lazy.nvim and the zsh plugins if missing.
-3. Stows these packages into `$HOME`: `claude`, `cursor`, `git`, `gnupg`, `nvim`, `omp`, `p10k`, `pi`, `tmux`, `vscode`, `zed`, `zsh`.
-4. Symlinks `packages/ghostty/config` into `~/Library/Application Support/com.mitchellh.ghostty/`.
-5. Installs the omp `superpowers` plugin if `omp` is on `PATH`.
-6. Installs missing VS Code extensions if `code` is on `PATH`.
+- **Pi's `aws-mcp` fails with `Invalid request parameters`:** the AWS session
+  has expired. Run `aws sso login`.
 
-**This repo is the source of truth.** Before stowing, `install.sh` deletes any real file (or stray symlink) sitting where a tracked file should link, because tools such as aicodemetricsd replace symlinks with plain files and stow refuses to link over them. Local edits to such files are lost. Untracked files are never touched. Stow runs with `--no-folding`, so it links individual files and tools cannot write runtime state into this repo through a directory symlink.
-
-## Claude Code
-
-Install Claude Code yourself. `packages/claude` stows its settings, global `CLAUDE.md`, statusline, output styles and skills into `~/.claude/`.
-
-User-scoped MCP servers live in `~/.claude.json`, which is private per-machine state and cannot be stowed. Register them once per machine:
-
-```sh
-claude mcp add -s user context7 -- npx -y @upstash/context7-mcp --api-key <your-context7-key>
-```
-
-Get a key at [context7.com](https://context7.com). Never commit it — Claude Code stores it as a plaintext header inside untracked `~/.claude.json`, which is safe because that file never leaves the machine. The allow-rules for its tools are in `packages/claude/.claude/settings.json` and do carry across machines.
-
-## omp
-
-The `omp` package stows `~/.omp/agent/config.yml`. Everything else under `~/.omp/` (databases, sessions, logs, caches, `plugins/`, `marketplaces.json`) is runtime state and stays untracked.
-
-- `~/.omp/agent/AGENTS.md` links to `packages/claude/.claude/CLAUDE.md`, so the global instructions apply to omp too.
-- `install.sh` registers `anthropics/claude-plugins-official` and installs `superpowers` from it, so omp and Claude Code share one pinned version.
-- `~/.omp/agent/mcp.json` holds omp's user MCP servers (context7). Its context7 entry reads `CONTEXT7_API_KEY` from the environment (exported by `~/.zshrc.local`), unlike Claude Code which embeds the key in `~/.claude.json`.
-
-## Pi
-
-The `pi` package stows `~/.pi/agent/mcp.json`. Tracked files must contain no secrets, so the MCP entries resolve credentials at launch time:
-
-- **context7** — remote HTTP server; sends `CONTEXT7_API_KEY` from the environment (`${CONTEXT7_API_KEY}` in the header). Set it in `~/.zshrc.local`.
-- **github** — official remote server (`https://api.githubcopilot.com/mcp`); authenticates with `"Authorization": "!echo Bearer $(gh auth token)"`, so `gh` must be installed and logged in (`gh auth login`).
-
-- **aws-mcp** — AWS's managed MCP server via `uvx mcp-proxy-for-aws-cli`; same endpoint as Claude Code's `aws-core` plugin. Requires `uv`, plus a valid AWS SSO session — when `aws sso login` has expired it fails with a misleading `Invalid request parameters`.
-
-Sessions use Pi's built-in MCP and read this file directly (the `pi-mcp-adapter` extension was removed: at three servers its lazy-start and semantic-search benefits don't apply, and its second config file shadow-copied servers and drifted). All three servers use `exposure: "direct"`. Verify with `pi mcp list` — when the adapter was installed, that checked the wrong implementation.
-
-Unlike Claude Code and omp, pi has no built-in GitHub tool, which is why the MCP server is pi-only.
-
-## Scripts
-
-`scripts/` holds helpers that `install.sh` does not run:
-
-- `vim-install.sh` — legacy vim setup, kept but unused.
-- `bake-bust.py <model.glb> [out.bin]` — bakes the mesh the nvim splash rasterizes.
+See [AGENTS.md](AGENTS.md) for the package list, architecture and design notes.

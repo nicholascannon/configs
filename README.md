@@ -37,20 +37,20 @@ Then run it. It is safe to re-run at any time:
 
 ### After `install.sh`
 
-6. **Open a new terminal** so `.zshrc` loads (it expects `fnm`, `fzf`, `zoxide` and powerlevel10k).
-7. **Install Node** (`fnm` installs no version by itself; the omp MCP servers and project tooling need `node` and `npx`):
+1. **Open a new terminal** so `.zshrc` loads (it expects `fnm`, `fzf`, `zoxide` and powerlevel10k).
+2. **Install Node** (`fnm` installs no version by itself; the omp MCP servers and project tooling need `node` and `npx`):
    ```sh
    fnm install --lts
    fnm default lts-latest
    ```
-8. **Set up GitHub access:**
+3. **Set up GitHub access:**
    ```sh
    gh auth login
    ```
    The credential helper is already in `packages/git`, so choose HTTPS and decline the offer to configure git.
-9. **Set up your git identity and commit signing** (see the next section).
-10. **Recreate machine-local files** that are deliberately not in this repo:
-    - `~/.zshrc.local` — secrets and work-specific aliases, env vars and PATH entries. `.zshrc` sources it only if it exists.
+4. **Set up your git identity and commit signing** (see the next section).
+5. **Recreate machine-local files** that are deliberately not in this repo:
+    - `~/.zshrc.local` — secrets and work-specific aliases, env vars and PATH entries. `.zshrc` sources it only if it exists. Include `export CONTEXT7_API_KEY=<key from context7.com>` — pi and omp read it from the environment.
     - `~/.aws/config` and `aws sso login` for the AWS profiles you use.
     - User-scoped Claude Code MCP servers (see "Claude Code" below), after you install Claude Code.
 
@@ -114,7 +114,7 @@ User-scoped MCP servers live in `~/.claude.json`, which is private per-machine s
 claude mcp add -s user context7 -- npx -y @upstash/context7-mcp --api-key <your-context7-key>
 ```
 
-Get a key at [context7.com](https://context7.com). Never commit it. The allow-rules for its tools are in `packages/claude/.claude/settings.json` and do carry across machines.
+Get a key at [context7.com](https://context7.com). Never commit it — Claude Code stores it as a plaintext header inside untracked `~/.claude.json`, which is safe because that file never leaves the machine. The allow-rules for its tools are in `packages/claude/.claude/settings.json` and do carry across machines.
 
 ## omp
 
@@ -122,7 +122,18 @@ The `omp` package stows `~/.omp/agent/config.yml`. Everything else under `~/.omp
 
 - `~/.omp/agent/AGENTS.md` links to `packages/claude/.claude/CLAUDE.md`, so the global instructions apply to omp too.
 - `install.sh` registers `anthropics/claude-plugins-official` and installs `superpowers` from it, so omp and Claude Code share one pinned version.
-- `~/.omp/agent/mcp.json` holds omp's user MCP servers (context7, sequential-thinking).
+- `~/.omp/agent/mcp.json` holds omp's user MCP servers (context7). Its context7 entry reads `CONTEXT7_API_KEY` from the environment (exported by `~/.zshrc.local`), unlike Claude Code which embeds the key in `~/.claude.json`.
+
+## Pi
+
+The `pi` package stows `~/.pi/agent/mcp.json`. Tracked files must contain no secrets, so the MCP entries resolve credentials at launch time:
+
+- **context7** — remote HTTP server; sends `CONTEXT7_API_KEY` from the environment (`${CONTEXT7_API_KEY}` in the header). Set it in `~/.zshrc.local`.
+- **github** — official remote server (`https://api.githubcopilot.com/mcp`); authenticates with `"Authorization": "!echo Bearer $(gh auth token)"`, so `gh` must be installed and logged in (`gh auth login`).
+
+- **aws-mcp** — AWS's managed MCP server via `uvx mcp-proxy-for-aws-cli`; same endpoint as Claude Code's `aws-core` plugin. Requires `uv`, plus a valid AWS SSO session — when `aws sso login` has expired it fails with a misleading `Invalid request parameters`.
+
+Unlike Claude Code and omp, pi has no built-in GitHub tool, which is why the MCP server is pi-only.
 
 ## Scripts
 

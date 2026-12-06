@@ -6,8 +6,8 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$REPO_DIR"
 
 # Packages under packages/ that get symlinked into $HOME. ghostty lives outside
-# $HOME and is linked separately; vim is legacy (see scripts/vim-install.sh).
-STOW_PACKAGES=(claude cursor git gnupg nvim omp p10k pi rex tmux vscode zed zsh)
+# $HOME and is linked separately.
+STOW_PACKAGES=(claude git gnupg nvim omp p10k pi rex vscode zed zsh)
 
 # Homebrew formulae the configs depend on.
 BREW_PACKAGES=(
@@ -31,7 +31,7 @@ BREW_PACKAGES=(
 )
 
 BREW_CASKS=(
-  font-meslo-lg-nerd-font # used by ghostty and cursor
+  font-meslo-lg-nerd-font # used by ghostty, vscode and zed
 )
 
 # The Aero theme is not listed: it ships in packages/vscode as a local extension.

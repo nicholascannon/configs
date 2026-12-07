@@ -20,6 +20,14 @@ opt.termguicolors = true
 opt.number = true
 opt.relativenumber = true
 opt.cursorline = true
+-- vim.wo[win].number = false (CodeDiff's explorer, on layout toggle) also
+-- rewrites the global default, so every later window loses its line numbers.
+vim.api.nvim_create_autocmd("WinEnter", {
+	callback = function()
+		vim.go.number = true
+		vim.go.relativenumber = true
+	end,
+})
 opt.tabstop = 2
 opt.shiftwidth = 2
 opt.expandtab = true

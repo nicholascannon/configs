@@ -2,7 +2,7 @@
   "lastChangelogVersion": "1.8.0",
   "theme": "aero",
   "defaultProvider": "openrouter",
-  "defaultModel": "deepseek/deepseek-v4-flash",
+  "defaultModel": "z-ai/glm-5.3-flash",
   "defaultThinkingLevel": "high",
   "packages": [
     "npm:pi-vim",

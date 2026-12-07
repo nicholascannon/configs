@@ -61,7 +61,7 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 - Only omp uses `superpowers`. Claude Code disables it in favour of `mattpocock-skills`.
 - Upgrade with `omp plugin upgrade superpowers@claude-plugins-official`.
 
-**Claude skills:** `packages/claude/.claude/skills/` holds hand-written skills. `skills/synced/` is gitignored — it receives work-org skills synced onto the machine and must never be committed. omp loads this directory because `skills.enableClaudeUser: true` (while `commands.enableClaudeUser` is `false`).
+**Claude skills:** `packages/claude/.claude/skills/` holds hand-written skills. `skills/synced/` is gitignored — it receives work-org skills synced onto the machine and must never be committed. Pi does not scan `~/.claude/skills/` by default: `packages/pi/.pi/agent/settings.json` lists each custom skill dir under `skills` (currently `cleanup-merged-branches` and `discovery`), so any new hand-written skill added there must also be added to that array. Do not point pi at the whole `~/.claude/skills/` — it also holds `synced/` (work-org skills), `.trash/`, and the untracked `rex` stub, all of which pi would load recursively. Skills installed by the skills CLI land in `~/.agents/skills/`, which pi scans automatically without configuration. omp loads this directory because `skills.enableClaudeUser: true` (while `commands.enableClaudeUser` is `false`).
 
 **Claude plugins:** `settings.json` enables `aws-core`, whose MCP server launches via `uvx`, so `uv` is in `BREW_PACKAGES`. If it fails to connect, check `uv` first.
 

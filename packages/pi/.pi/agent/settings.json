@@ -11,6 +11,10 @@
     "npm:@juicesharp/rpiv-ask-user-question",
     "npm:pi-web-access"
   ],
+  "skills": [
+    "~/.claude/skills/cleanup-merged-branches",
+    "~/.claude/skills/discovery"
+  ],
   "hideThinkingBlock": true,
   "piVim": {
     "labelPosition": "top-left"

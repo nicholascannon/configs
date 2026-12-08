@@ -911,7 +911,8 @@ require("lazy").setup({
 			}
 
 			local previewers = require("telescope.previewers")
-			local image_extensions = { png = true, jpg = true, jpeg = true, gif = true, webp = true, bmp = true, avif = true, heic = true }
+			local image_extensions =
+				{ png = true, jpg = true, jpeg = true, gif = true, webp = true, bmp = true, avif = true, heic = true }
 			local preview_image
 			local preview_token = 0
 
@@ -1060,10 +1061,11 @@ require("lazy").setup({
 				return
 			end
 			-- mason-lspconfig's ensure_installed only accepts LSP servers, so the
-			-- formatters conform runs are installed here.
+			-- formatters conform runs and the tools bashls shells out to are installed
+			-- here.
 			local registry = require("mason-registry")
 			registry.refresh(vim.schedule_wrap(function()
-				for _, name in ipairs({ "prettier", "biome" }) do
+				for _, name in ipairs({ "prettier", "biome", "shellcheck", "shfmt" }) do
 					local ok, pkg = pcall(registry.get_package, name)
 					if ok and not pkg:is_installed() and not pkg:is_installing() then
 						pkg:install()
@@ -1083,6 +1085,7 @@ require("lazy").setup({
 		opts = {
 			ensure_installed = {
 				"ts_ls",
+				"bashls",
 				"eslint",
 				"jsonls",
 				"yamlls",

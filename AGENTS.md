@@ -41,7 +41,7 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 | `rex`     | `~/.config/rex/`        | Rex `init.lua` (keybindings; app preferences live in macOS defaults, untracked) |
 | `ghostty` | (manual symlink)        | Ghostty terminal theme                                        |
 
-**Pi agent skills:** `~/.agents/skills/` is machine-local (like omp plugins) and holds the mattpocock skills installed by `install.sh` via the [skills CLI](https://skills.sh) (`npx skills add mattpocock/skills -a pi -y`), plus the untracked `rex` stub. Pi discovers `~/.agents/skills/` natively; Claude Code does not, so its `mattpocock-skills` plugin remains the sole provider there — no double-loading. The step runs from `$HOME` so the CLI's project detection resolves to global scope rather than installing into this repo. Update skills with `npx skills update -g`. The Aero Pi theme (`packages/pi/.pi/agent/themes/aero.json`) mirrors the nvim Aero palette by hand; there is no shared palette source of truth between them (same situation as the Zed/nvim pair).
+**Pi agent skills:** Pi gets superpowers from the `git:github.com/obra/superpowers` package in `packages/pi/.pi/agent/settings.json`. The Aero Pi theme (`packages/pi/.pi/agent/themes/aero.json`) mirrors the nvim Aero palette by hand; there is no shared palette source of truth between them (same situation as the Zed/nvim pair).
 
 ## Architecture Notes
 
@@ -58,10 +58,10 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 - `packages/omp/.omp/agent/AGENTS.md` is a symlink to `packages/claude/.claude/CLAUDE.md`, as in the `pi` package, so one tracked file feeds Claude Code, pi and omp.
 - `packages/omp/.omp/agent/mcp.json` owns omp's user MCP servers (context7). It omits pi's github server because omp has a built-in `github` tool.
 - `install.sh` installs `superpowers` and `aws-core` from `anthropics/claude-plugins-official`. omp needs its own install; it does not read Claude Code's plugins. `install.sh` also runs `omp plugin enable` every time, because a disabled plugin's skills are invisible to omp sessions.
-- Only omp uses `superpowers`. Claude Code disables it in favour of `mattpocock-skills`.
+- Claude Code enables `superpowers` from the same marketplace in `enabledPlugins`.
 - Upgrade with `omp plugin upgrade superpowers@claude-plugins-official`.
 
-**Claude skills:** `packages/claude/.claude/skills/` holds hand-written skills. `skills/synced/` is gitignored — it receives work-org skills synced onto the machine and must never be committed. Pi does not scan `~/.claude/skills/` by default: `packages/pi/.pi/agent/settings.json` lists each custom skill dir under `skills` (currently `cleanup-merged-branches` and `discovery`), so any new hand-written skill added there must also be added to that array. Do not point pi at the whole `~/.claude/skills/` — it also holds `synced/` (work-org skills), `.trash/`, and the untracked `rex` stub, all of which pi would load recursively. Skills installed by the skills CLI land in `~/.agents/skills/`, which pi scans automatically without configuration. omp loads this directory because `skills.enableClaudeUser: true` (while `commands.enableClaudeUser` is `false`).
+**Claude skills:** `packages/claude/.claude/skills/` holds hand-written skills. `skills/synced/` is gitignored — it receives work-org skills synced onto the machine and must never be committed. Pi does not scan `~/.claude/skills/` by default: `packages/pi/.pi/agent/settings.json` lists each custom skill dir under `skills` (currently `cleanup-merged-branches` and `discovery`), so any new hand-written skill added there must also be added to that array. Do not point pi at the whole `~/.claude/skills/` — it also holds `synced/` (work-org skills), `.trash/`, and the untracked `rex` stub, all of which pi would load recursively. omp loads this directory because `skills.enableClaudeUser: true` (while `commands.enableClaudeUser` is `false`).
 
 **Claude plugins:** `settings.json` enables `aws-core`, whose MCP server launches via `uvx`, so `uv` is in `BREW_PACKAGES`. If it fails to connect, check `uv` first.
 

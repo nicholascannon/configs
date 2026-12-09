@@ -54,6 +54,42 @@ vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "TermLeave" }, {
 })
 
 --------------------------------------------------------------------
+-- Folding
+--------------------------------------------------------------------
+opt.foldmethod = "expr"
+opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+opt.foldlevelstart = 99
+opt.foldcolumn = "1"
+opt.foldtext = "v:lua.FoldText()"
+opt.fillchars:append({
+	foldopen = "\u{25BE}",
+	foldclose = "\u{25B8}",
+	foldsep = " ",
+	foldinner = " ", -- blank instead of nesting-depth digits
+})
+
+-- Closed fold shows its first line with treesitter colours, then a dimmed count.
+function _G.FoldText()
+	local row = vim.v.foldstart - 1
+	local line = vim.api.nvim_buf_get_lines(0, row, row + 1, false)[1]:gsub("\t", " ")
+	local chunks = {}
+	for col = 0, #line - 1 do
+		local captures = vim.treesitter.get_captures_at_pos(0, row, col)
+		local highlight = #captures > 0 and "@" .. captures[#captures].capture or "Normal"
+		local char = line:sub(col + 1, col + 1)
+		local previous = chunks[#chunks]
+		if previous and previous[2] == highlight then
+			previous[1] = previous[1] .. char
+		else
+			table.insert(chunks, { char, highlight })
+		end
+	end
+	local hiddenLines = vim.v.foldend - vim.v.foldstart + 1
+	table.insert(chunks, { ("  \u{F0042} %d lines"):format(hiddenLines), "Comment" })
+	return chunks
+end
+
+--------------------------------------------------------------------
 -- Editing keymaps
 --------------------------------------------------------------------
 local map = vim.keymap.set

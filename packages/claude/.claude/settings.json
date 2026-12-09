@@ -59,7 +59,7 @@
   "outputStyle": "Concise",
   "modelSettings": {
     "opus": {
-      "effortLevel": "high"
+      "effortLevel": "medium"
     },
     "sonnet": {
       "effortLevel": "medium"

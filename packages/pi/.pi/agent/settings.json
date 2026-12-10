@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.8.0",
+  "lastChangelogVersion": "1.9.0",
   "theme": "aero",
   "defaultProvider": "openrouter",
   "defaultModel": "z-ai/glm-5.3-flash",
@@ -27,7 +27,7 @@
   "clearOnStart": true,
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
-    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.5.3",
+    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.6.0",
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
   },
   "extensions": []

@@ -150,6 +150,7 @@ eval "$(fnm env --use-on-cd --log-level quiet)"
 # Aliases
 alias c="clear"
 alias n="nvim"
+alias nf="n \$(fzf)"
 
 # Claude aliases
 alias sonnet="claude --model sonnet"

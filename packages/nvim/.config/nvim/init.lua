@@ -486,7 +486,40 @@ require("lazy").setup({
 			backend = "kitty",
 			processor = "magick_cli",
 			integrations = { markdown = { enabled = false } },
+			-- Default 50 shrinks images to half the window height.
+			max_height_window_percentage = 100,
 		},
+		config = function(_, opts)
+			require("image").setup(opts)
+			-- image.nvim's header parser only understands lossy "VP8 " webp. For
+			-- VP8X/VP8L files it returns garbage (e.g. 6144x2), which collapses the
+			-- image to one row tall. Parse those chunks properly.
+			-- Slash form: image.nvim requires it that way, and package.loaded keys differ.
+			local dimensions = require("image/utils/dimensions")
+			local get_dimensions = dimensions.get_dimensions
+			dimensions.get_dimensions = function(path)
+				local file = io.open(path, "rb")
+				local header = file and file:read(30)
+				if file then
+					file:close()
+				end
+				if not header or #header < 30 or header:sub(1, 4) ~= "RIFF" or header:sub(9, 12) ~= "WEBP" then
+					return get_dimensions(path)
+				end
+				local b = { header:byte(1, 30) }
+				local chunk = header:sub(13, 16)
+				if chunk == "VP8X" then
+					return {
+						width = 1 + b[25] + b[26] * 256 + b[27] * 65536,
+						height = 1 + b[28] + b[29] * 256 + b[30] * 65536,
+					}
+				elseif chunk == "VP8L" then
+					local bits = b[22] + b[23] * 256 + b[24] * 65536 + b[25] * 16777216
+					return { width = 1 + bit.band(bits, 0x3FFF), height = 1 + bit.band(bit.rshift(bits, 14), 0x3FFF) }
+				end
+				return get_dimensions(path)
+			end
+		end,
 	},
 
 	-- Statusline (replaces vim-airline)
@@ -694,6 +727,25 @@ require("lazy").setup({
 		},
 		config = function(_, opts)
 			require("codediff").setup(opts)
+			-- CodeDiff has no binary-file handling. vim.fn.readfile() encodes NUL
+			-- bytes as "\n", and nvim_buf_set_lines rejects lines containing "\n",
+			-- so diffing an image throws. Replace any binary side with a one-line
+			-- placeholder so no raw bytes are drawn over image.nvim's render.
+			local inputs = require("codediff.ui.refresh.inputs")
+			local read_inputs = inputs.read
+			inputs.read = function(session, event, previous, done)
+				return read_inputs(session, event, previous, function(err, data)
+					for _, side in ipairs({ "original", "modified", "base" }) do
+						for _, line in ipairs(data[side] or {}) do
+							if line:find("[%z\n]") then
+								data[side] = { "[binary file]" }
+								break
+							end
+						end
+					end
+					return done(err, data)
+				end)
+			end
 			-- nvim-tree's tab.sync.open re-opens the tree on every TabEnter, which
 			-- crowds out the CodeDiff explorer. These autocmds are created after
 			-- nvim-tree's, so their scheduled callbacks run after its scheduled open.

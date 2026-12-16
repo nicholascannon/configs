@@ -25,6 +25,11 @@
       ],
       "exposure": "direct"
     },
+    "amplitude": {
+      "url": "https://mcp.amplitude.com/mcp",
+      "description": "Analyze product events, funnels, and retention in Amplitude and find charts and dashboards.",
+      "exposure": "deferred"
+    },
     "linear": {
       "url": "https://mcp.linear.app/mcp",
       "description": "Find and update Linear issues, projects, and documents.",

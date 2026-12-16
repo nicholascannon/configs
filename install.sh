@@ -112,6 +112,7 @@ link_configs() {
   # into this repo.
   stow --no-folding --dir=packages --target="$HOME" --restow "${STOW_PACKAGES[@]}"
   merge_pi_settings
+  render_pi_mcp
 }
 
 merge_pi_settings() {
@@ -132,6 +133,37 @@ merge_pi_settings() {
     return 1
   fi
   mv -f "$tmp" "$settings"
+}
+
+render_pi_mcp() {
+  local agent_dir="$HOME/.pi/agent" tmp
+  tmp=$(mktemp "$agent_dir/mcp.json.XXXXXX")
+  # Pi expands OAuth clientSecret at runtime, but takes clientId literally.
+  if ! jq -es '
+    def missing_vars:
+      [.. | strings | select(startswith("!") | not)
+       | scan("\\$\\{[A-Za-z_][A-Za-z0-9_]*\\}") | .[2:-1]
+       | select((env[.] // "") == "")] | unique;
+
+    if length != 1 or (.[0].mcpServers | type) != "object" then
+      error("Expected one Pi MCP config with an mcpServers object")
+    else .[0] end
+    | (.mcpServers | to_entries[] | select(.value.enabled != false)
+      | .key as $server | (.value | missing_vars) as $missing
+      | select($missing | length > 0)
+      | if $server == "slack" then
+          "Pi MCP slack (optional, skipped): missing \($missing | join(", "))\n"
+        else
+          "Pi MCP \($server): missing \($missing | join(", "))\n"
+        end | stderr | empty),
+    (if .mcpServers.slack == null or .mcpServers.slack.enabled == false then .
+     elif (.mcpServers.slack | missing_vars | length) > 0 then del(.mcpServers.slack)
+     else .mcpServers.slack.oauth.clientId = env.SLACK_MCP_CLIENT_ID end)
+  ' "$agent_dir/mcp.base.json" > "$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  mv -f "$tmp" "$agent_dir/mcp.json"
 }
 
 link_ghostty_config() {
@@ -179,10 +211,9 @@ add_omp_marketplace() {
 
 # Stow aborts if a real file sits where it wants a symlink. Tools do this to us:
 # aicodemetricsd rewrites ~/.claude/settings.json atomically, replacing the
-# symlink with a plain file. The repo is the source of truth, so delete such
-# files. Only paths tracked in packages/ are touched, never untracked files.
-# `-ef` (same inode) protects the repo file itself if the target path happens to
-# resolve to it, e.g. through a leftover directory symlink from an older stow.
+# symlink with a plain file. Drift cleanup only checks paths matching a package
+# source; Pi's generated files are handled separately. `-ef` (same inode)
+# protects the repo file if the target resolves to it through an old symlink.
 remove_drifted_targets() {
   local pkg src target
   for pkg in "${STOW_PACKAGES[@]}"; do

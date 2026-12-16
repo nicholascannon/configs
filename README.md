@@ -27,11 +27,12 @@ stow --no-folding --dir=packages --target="$HOME" --restow <package>
 ```
 
 **Pi:** Edit [settings.base.json](packages/pi/.pi/agent/settings.base.json) for
-shared preferences and model bookmarks. Run `./install.sh` after changes;
-Stow alone only links the base. The installer replaces matching top-level keys
-in `~/.pi/agent/settings.json` and keeps local-only keys such as the installation
-ID and changelog versions. Changes made in Pi to shared keys last until the
-next install.
+shared preferences and model bookmarks, and
+[mcp.base.json](packages/pi/.pi/agent/mcp.base.json) for shared MCP servers.
+Run `./install.sh` after changes; Stow alone only links the templates.
+The installer merges shared settings into `~/.pi/agent/settings.json`, preserving
+local-only keys, and regenerates `~/.pi/agent/mcp.json` from the MCP template.
+Edits to the generated MCP config are overwritten on the next install.
 
 ## New machine setup
 
@@ -78,60 +79,67 @@ Choose HTTPS and decline the offer to configure git; this repo already does.
 
 ### 4. Add machine-local config
 
-These stay out of the repo because they hold secrets or per-machine settings:
+Keep these settings and credentials outside the repo. The first install can
+finish before you have any of the credentials below.
 
-- **Git:** see [Git identity and signing](#git-identity-and-signing).
-- **Shell:** put secrets and work-specific aliases in `~/.zshrc.local`. Pi and
-  omp need `export CONTEXT7_API_KEY=<key>` there.
-- **AWS:** create `~/.aws/config`, then run `aws sso login`.
-- **Claude Code:** register the Context7 MCP server:
+#### Git
 
-  ```sh
-  claude mcp add --transport http --scope user context7 \
-    https://mcp.context7.com/mcp --header "CONTEXT7_API_KEY: <key>"
-  ```
+Follow [Git identity and signing](docs/git-identity-and-signing.md) to set up
+`~/.gitconfig`, GPG signing, and your public key on GitHub.
 
-Get a Context7 key at [context7.com](https://context7.com).
+#### Shell environment
 
-## Git identity and signing
+Add the following as `export NAME='value'` lines in `~/.zshrc.local`, replacing
+`NAME` and `value` with the variable and its actual value. These are the variables
+`./install.sh` checks for Pi’s MCP servers:
 
-Identity and signing live in `~/.gitconfig`, outside this public repo.
+| Variable | Used by | Where to get it |
+| --- | --- | --- |
+| `CONTEXT7_API_KEY` | Context7 in Pi and Oh My Pi | Sign in at [context7.com](https://context7.com) and create an API key in the dashboard. |
+| `SLACK_MCP_CLIENT_ID` | Pi Slack (optional) | In your [Slack app](#pi-slack), copy **Basic Information → App Credentials → Client ID**. |
+| `SLACK_MCP_CLIENT_SECRET` | Pi Slack (optional) | In the same app, copy **Basic Information → App Credentials → Client Secret**. |
 
-1. Create a GPG key, or import an existing one with `gpg --import <file>`:
+Open a new terminal after editing the file so `.zshrc` loads the exports. The
+installer reports missing variables by name, never by value. Leave both Slack
+variables unset on machines that don’t need Slack; the installer will skip it.
 
-   ```sh
-   gpg --quick-generate-key "Your Name <you@example.com>" ed25519 sign 2y
-   ```
+#### AWS
 
-2. Find the key ID, which is the part after `ed25519/`:
+Set up `~/.aws/config` with your organization’s SSO settings, then run
+`aws sso login`.
 
-   ```sh
-   gpg --list-secret-keys --keyid-format=long
-   ```
+#### Pi Linear
 
-3. Configure git. Do not use `--global`: it writes to the tracked config in this
-   repo if `~/.gitconfig` does not exist.
+Run `pi mcp login linear` and authorize the connection in your browser. There’s
+no environment variable to set. On machines where you don’t use Linear, you can
+ignore the sign-in notice.
 
-   ```sh
-   git config --file ~/.gitconfig user.name "Your Name"
-   git config --file ~/.gitconfig user.email "you@example.com"
-   git config --file ~/.gitconfig user.signingkey <key-id>
-   git config --file ~/.gitconfig commit.gpgsign true
-   ```
+#### Pi Slack
 
-4. Add the public key to [GitHub](https://github.com/settings/keys). Its email
-   must be verified on your account.
-
-   ```sh
-   gpg --armor --export <key-id>
-   ```
-
-5. Restart the GPG agent and check that signing works:
+1. Create or reuse a workspace-approved
+   [Slack app](https://docs.slack.dev/ai/slack-mcp-server/connect-to-harnesses/).
+2. In the app settings, enable **Slack Model Context Protocol (MCP) Server** under
+   **Agents**, not **MCP Servers**.
+3. Under **OAuth & Permissions**, add the **User Token Scopes** you need (start
+   with `search:read.public` for public channel search) and save
+   `http://127.0.0.1:3118/callback` as a redirect URL.
+4. Set both Slack variables from [Shell environment](#shell-environment). In a new
+   terminal, rerun `./install.sh` so it adds Slack to Pi’s config, then sign in:
 
    ```sh
-   gpgconf --kill gpg-agent
-   echo test | gpg --clearsign
+   pi mcp login slack
+   pi mcp list
    ```
+
+#### Claude Code
+
+Register the Context7 MCP server using the key from
+[Shell environment](#shell-environment):
+
+```sh
+claude mcp add --transport http --scope user context7 \
+  https://mcp.context7.com/mcp --header "CONTEXT7_API_KEY: <key>"
+```
 
 ## Troubleshooting
 

@@ -41,7 +41,7 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 | `rex`     | `~/.config/rex/`        | Rex `init.lua` (keybindings; app preferences live in macOS defaults, untracked) |
 | `ghostty` | (manual symlink)        | Ghostty terminal theme                                        |
 
-**Pi settings:** Edit `packages/pi/.pi/agent/settings.base.json` and run `./install.sh`. Stow links the base only. The installer replaces matching top-level keys in the local `~/.pi/agent/settings.json`, preserving Pi’s installation ID and changelog state. Never stow or commit the live file.
+**Pi configuration:** Edit `settings.base.json` or `mcp.base.json` under `packages/pi/.pi/agent/`, then run `./install.sh`. Stow links only the templates. The installer merges shared settings into `~/.pi/agent/settings.json`, preserving local state, and regenerates `~/.pi/agent/mcp.json`. Edit the templates, not the live files. Never stow or commit the live files or `~/.pi/agent/mcp-auth.json`.
 
 **Pi agent skills:** Pi gets superpowers from the `git:github.com/obra/superpowers` package in the shared settings. The Aero Pi theme (`packages/pi/.pi/agent/themes/aero.json`) mirrors the nvim Aero palette by hand; there is no shared palette source of truth between them (same situation as the Zed/nvim pair).
 
@@ -49,7 +49,7 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 
 **Scripts:** `scripts/` holds standalone helpers that `install.sh` does not call. `bake-bust.py <model.glb> [out.bin]` bakes the mesh the nvim splash rasterizes (stdlib only).
 
-**Stow symlink drift:** external tools (e.g. aicodemetricsd rewriting `~/.claude/settings.json`) atomically replace symlinks with real files, which makes stow fail. `install.sh` runs `remove_drifted_targets` before restowing: for every file or symlink under `packages/<pkg>/`, it deletes whatever sits at the matching `$HOME` path unless it is the repo file. Untracked files are never touched. This repo must stay source of truth.
+**Stow symlink drift:** external tools (e.g. aicodemetricsd rewriting `~/.claude/settings.json`) atomically replace symlinks with real files, which makes stow fail. `install.sh` runs `remove_drifted_targets` before restowing: for every file or symlink under `packages/<pkg>/`, it deletes whatever sits at the matching `$HOME` path unless it is the repo file. The drift pass only checks matching paths; separate installer steps deliberately update Pi’s live settings and MCP files.
 
 **No folding:** `install.sh` stows with `--no-folding`, so stow always creates real directories and links individual files. Without it, a missing target dir (e.g. `~/.pi-lens`) would be folded into a symlink to the repo, and the tool's runtime logs and caches would land in the repo.
 
@@ -88,14 +88,12 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
   CC stores the context7 key as a plaintext header inside untracked `~/.claude.json`; never copy
   that literal into a tracked file.
 
-**Pi and omp MCP secrets:** `packages/pi/.pi/agent/mcp.json` and `packages/omp/.omp/agent/mcp.json`
-are tracked in this public repo, so they hold no secrets. Both runtimes expand `${VAR}` and
-`!command` in header values: context7 reads `CONTEXT7_API_KEY` (exported from
-`~/.zshrc.local` per machine) and the pi github server (official remote
-`https://api.githubcopilot.com/mcp`, replacing the archived npx package) authenticates with
-`"Authorization": "!echo Bearer $(gh auth token)"` — no PAT stored anywhere.
-Pi's `aws-mcp` server reports `Invalid request parameters` when the AWS SSO session has
-expired. Fix it with `aws sso login`.
+**Pi and omp MCP secrets:** Keep credentials out of tracked config. Use `${VAR}`
+for runtime environment variables and `!command` where a CLI supplies credentials
+(e.g. Pi’s GitHub MCP uses `gh auth token`). Slack’s client ID is the install-time
+exception because Pi doesn’t expand that field; the client secret stays a runtime
+placeholder. See [machine-local setup](README.md#4-add-machine-local-config) for
+Slack and Linear sign-in.
 
 **Zed personal/work toggle:** `packages/zed/.config/zed/settings.json` has commented-out blocks for work machine (copilot_chat provider) vs personal machine (openrouter provider). Swap by uncommenting the relevant block.
 

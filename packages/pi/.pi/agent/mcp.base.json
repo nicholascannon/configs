@@ -24,6 +24,21 @@
         "INSTALL_SOURCE=agent-toolkit-core"
       ],
       "exposure": "direct"
+    },
+    "linear": {
+      "url": "https://mcp.linear.app/mcp",
+      "description": "Find and update Linear issues, projects, and documents.",
+      "exposure": "deferred"
+    },
+    "slack": {
+      "url": "https://mcp.slack.com/mcp",
+      "description": "Search Slack and work with messages and channels.",
+      "exposure": "deferred",
+      "oauth": {
+        "clientId": "${SLACK_MCP_CLIENT_ID}",
+        "clientSecret": "${SLACK_MCP_CLIENT_SECRET}",
+        "callbackPort": 3118
+      }
     }
   }
 }

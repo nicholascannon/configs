@@ -41,7 +41,9 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 | `rex`     | `~/.config/rex/`        | Rex `init.lua` (keybindings; app preferences live in macOS defaults, untracked) |
 | `ghostty` | (manual symlink)        | Ghostty terminal theme                                        |
 
-**Pi agent skills:** Pi gets superpowers from the `git:github.com/obra/superpowers` package in `packages/pi/.pi/agent/settings.json`. The Aero Pi theme (`packages/pi/.pi/agent/themes/aero.json`) mirrors the nvim Aero palette by hand; there is no shared palette source of truth between them (same situation as the Zed/nvim pair).
+**Pi settings:** Edit `packages/pi/.pi/agent/settings.base.json` and run `./install.sh`. Stow links the base only. The installer replaces matching top-level keys in the local `~/.pi/agent/settings.json`, preserving Pi’s installation ID and changelog state. Never stow or commit the live file.
+
+**Pi agent skills:** Pi gets superpowers from the `git:github.com/obra/superpowers` package in the shared settings. The Aero Pi theme (`packages/pi/.pi/agent/themes/aero.json`) mirrors the nvim Aero palette by hand; there is no shared palette source of truth between them (same situation as the Zed/nvim pair).
 
 ## Architecture Notes
 
@@ -61,7 +63,7 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 - Claude Code enables `superpowers` from the same marketplace in `enabledPlugins`.
 - Upgrade with `omp plugin upgrade superpowers@claude-plugins-official`.
 
-**Claude skills:** `packages/claude/.claude/skills/` holds hand-written skills. `skills/synced/` is gitignored — it receives work-org skills synced onto the machine and must never be committed. Pi does not scan `~/.claude/skills/` by default: `packages/pi/.pi/agent/settings.json` lists each custom skill dir under `skills` (currently `cleanup-merged-branches` and `discovery`), so any new hand-written skill added there must also be added to that array. Do not point pi at the whole `~/.claude/skills/` — it also holds `synced/` (work-org skills), `.trash/`, and the untracked `rex` stub, all of which pi would load recursively. omp loads this directory because `skills.enableClaudeUser: true` (while `commands.enableClaudeUser` is `false`).
+**Claude skills:** `packages/claude/.claude/skills/` holds hand-written skills. `skills/synced/` is gitignored — it receives work-org skills synced onto the machine and must never be committed. Pi does not scan `~/.claude/skills/` by default: `packages/pi/.pi/agent/settings.base.json` lists each custom skill dir under `skills` (currently `cleanup-merged-branches` and `discovery`), so any new hand-written skill added there must also be added to that array. Do not point pi at the whole `~/.claude/skills/` — it also holds `synced/` (work-org skills), `.trash/`, and the untracked `rex` stub, all of which pi would load recursively. omp loads this directory because `skills.enableClaudeUser: true` (while `commands.enableClaudeUser` is `false`).
 
 **Claude plugins:** `settings.json` enables `aws-core`, whose MCP server launches via `uvx`, so `uv` is in `BREW_PACKAGES`. If it fails to connect, check `uv` first.
 

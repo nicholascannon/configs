@@ -26,6 +26,13 @@ To link a single package:
 stow --no-folding --dir=packages --target="$HOME" --restow <package>
 ```
 
+**Pi:** Edit [settings.base.json](packages/pi/.pi/agent/settings.base.json) for
+shared preferences and model bookmarks. Run `./install.sh` after changes;
+Stow alone only links the base. The installer replaces matching top-level keys
+in `~/.pi/agent/settings.json` and keeps local-only keys such as the installation
+ID and changelog versions. Changes made in Pi to shared keys last until the
+next install.
+
 ## New machine setup
 
 ### 1. Install prerequisites

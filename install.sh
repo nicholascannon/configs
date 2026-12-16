@@ -111,6 +111,27 @@ link_configs() {
   # so tools writing runtime state next to a config (logs, caches) don't write
   # into this repo.
   stow --no-folding --dir=packages --target="$HOME" --restow "${STOW_PACKAGES[@]}"
+  merge_pi_settings
+}
+
+merge_pi_settings() {
+  local settings="$HOME/.pi/agent/settings.json" tmp
+  local inputs=("$HOME/.pi/agent/settings.base.json")
+  # The old Stow link may be dangling after pulling the renamed base file.
+  if [ -e "$settings" ]; then
+    inputs=("$settings" "${inputs[@]}")
+  fi
+
+  # Replace the link itself, never its target. Pi writes installation state here.
+  tmp=$(mktemp "$settings.XXXXXX")
+  if ! jq -es --argjson count "${#inputs[@]}" '
+    if length == $count and all(.[]; type == "object") then add
+    else error("Expected one JSON object per Pi settings file") end
+  ' "${inputs[@]}" > "$tmp"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  mv -f "$tmp" "$settings"
 }
 
 link_ghostty_config() {

@@ -1,5 +1,4 @@
 {
-  "lastChangelogVersion": "1.10.0",
   "theme": "aero",
   "defaultProvider": "openrouter",
   "defaultModel": "z-ai/glm-5.3-flash",
@@ -9,7 +8,10 @@
     "openrouter/z-ai/glm-5.3-flash",
     "openrouter/z-ai/glm-5.3",
     "openrouter/deepseek/deepseek-v4.1-flash-1017",
-    "openrouter/deepseek/deepseek-v4-pro-0813"
+    "openrouter/deepseek/deepseek-v4-pro-0813",
+    "openai-codex/gpt-6.3-astra",
+    "openai-codex/gpt-6.2-sol",
+    "openai-codex/gpt-6-luna"
   ],
   "packages": [
     "npm:pi-vim",
@@ -32,10 +34,5 @@
   "tuiMode": "regular",
   "quietStartup": true,
   "clearOnStart": true,
-  "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
-    "{\"source\":\"npm:pi-lens\",\"scope\":\"user\"}": "4.6.1",
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
-  },
   "extensions": []
 }

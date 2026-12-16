@@ -157,6 +157,10 @@ alias sonnet="claude --model sonnet"
 alias opus="claude --model opus"
 alias ask="claude --tools \"\" -p --model haiku"
 
+# Pi aliases
+alias astra="pi --model openai-codex/gpt-6.3-astra"
+alias sol="pi --model openai-codex/gpt-6.2-sol"
+
 # Git aliases
 alias gaa="git add ."
 alias gs="git status"

@@ -2,7 +2,7 @@
   "theme": "aero",
   "defaultProvider": "openrouter",
   "defaultModel": "z-ai/glm-5.3-flash",
-  "defaultThinkingLevel": "high",
+  "defaultThinkingLevel": "medium",
   "_enabledModelsNote": "Quick-switch set for Ctrl+P cycling. /model still opens the full catalogue — Tab toggles scoped/all views.",
   "enabledModels": [
     "openrouter/z-ai/glm-5.3-flash",

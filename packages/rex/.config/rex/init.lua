@@ -1,7 +1,12 @@
+local pi_models = {
+  sol = "openai-codex/gpt-6.2-sol",
+  astra = "openai-codex/gpt-6.3-astra",
+}
+
 rex.action{
   name = "dev_session",
-  title = "Dev: nvim + claude session",
-  description = "Open a session in a directory with nvim on the left and claude on the right",
+  title = "Dev: nvim + Claude or Pi session",
+  description = "Open a session in a directory with nvim on the left and Claude or Pi on the right",
   args = { dir = "string?", model = "string?", effort = "string?" },
   run = function(ctx, args)
     local dir = args.dir or rex.ui.input{ title = "Directory" }
@@ -26,6 +31,8 @@ rex.action{
         items = {
           { id = "opus", title = "Opus", subtitle = "default" },
           { id = "sonnet", title = "Sonnet" },
+          { id = "sol", title = "Sol", subtitle = "Pi" },
+          { id = "astra", title = "Astra", subtitle = "Pi" },
         },
       }
       if not pickedModel then return end
@@ -44,6 +51,11 @@ rex.action{
       effort = args.effort or pickedEffort
     end
 
+    local pi_model = pi_models[model]
+    local agent_command = pi_model
+      and ("pi --model %s --thinking %s"):format(pi_model, effort)
+      or ("claude --model %s --effort %s"):format(model, effort)
+
     local session, err = rex.call("session.create", {
       initial_windows = { {
         layout = rex.layout.horizontal(
@@ -54,8 +66,8 @@ rex.action{
           },
           rex.layout.block{
             flavor = "com.superlogical.terminal.shell",
-            -- `command` skips .zshrc, which is where ~/.local/bin (claude) joins PATH.
-            options = { cwd = dir, initial_input = ("claude --model %s --effort %s\r"):format(model, effort) },
+            -- `command` skips .zshrc, which adds agent binaries to PATH.
+            options = { cwd = dir, initial_input = agent_command .. "\r" },
           }
         ),
       } },

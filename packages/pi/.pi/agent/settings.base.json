@@ -16,6 +16,7 @@
   "packages": [
     "npm:pi-vim",
     "git:github.com/obra/superpowers",
+    "npm:pi-tasklist",
     "npm:pi-subagents",
     "npm:pi-lens",
     "npm:@juicesharp/rpiv-ask-user-question",

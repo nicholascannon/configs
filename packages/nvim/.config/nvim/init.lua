@@ -1223,6 +1223,21 @@ require("lazy").setup({
 }, {
 	-- lazy.nvim options
 	install = { colorscheme = { "aero" } },
+	performance = {
+		rtp = {
+			-- nvim-tree replaces netrw; the rest are archive/tutorial helpers
+			-- this setup never uses. Opening .gz/.tar/.zip inside nvim no longer
+			-- auto-decompresses — use zcat/tar in a terminal instead.
+			disabled_plugins = {
+				"netrwPlugin",
+				"tarPlugin",
+				"zipPlugin",
+				"gzip",
+				"tutor",
+				"tohtml",
+			},
+		},
+	},
 })
 
 --------------------------------------------------------------------

@@ -29,6 +29,7 @@
 
 - Ruling: no git worktree — the repo is stowed into `$HOME`; verification needs the live symlink. Branch in the main checkout instead. — if wrong, only local history noise, branch is disposable.
 - Ruling (user steer: "don't over complicate for a few ms"): conform.nvim stays eager — its `<leader>f` mapping move is the most invasive change for the smallest win. mason `registry.refresh()` gating dropped — custom pcall logic for an async, non-blocking refresh. Treesitter install gate kept only if A/B shows a real cost. — cost if wrong: a few ms left on the table, recoverable later.
+- Ruling: treesitter install gate dropped after all — A/B measured **0.57ms** for the all-installed no-op at HEAD, below the 1ms bar. — if wrong, costs <1ms per startup, re-addable in one edit.
 
 ### Task 1: Defer eager plugins to lazy.nvim triggers
 
@@ -54,16 +55,19 @@
 
 **Files:** `packages/nvim/.config/nvim/init.lua`.
 
-- [ ] Measure the current `install()` call's headless cost (A/B with the call commented out) — only proceed if it is meaningfully >1ms.
-- [ ] treesitter config: diff the wanted list against `require("nvim-treesitter").get_installed()` and call `install()` with only the missing ones (no call at all when the list is empty).
-- [ ] Run smoke test + 3-run median; record here.
-- [ ] Commit: `perf(nvim): skip treesitter parser install when up to date`.
+- [x] Measure the current `install()` call's headless cost (A/B with the call commented out) — only proceed if it is meaningfully >1ms.
+- [x] ~~treesitter config: diff the wanted list against `get_installed()`~~ — skipped: measured cost is 0.57ms, below the bar.
+- [x] ~~Run smoke test + 3-run median; commit~~ — no code change, nothing to verify or commit.
+
+**Result (2026-12-16):** `install()` with all parsers present costs **0.57ms** headless — a gating wrapper would spend more complexity than the milliseconds it saves. Dropped per the user's steer; the audit's ~2.5ms for this path doesn't reproduce at HEAD.
 
 ### Task 3: Disable unused built-in plugins
 
 **Files:** `packages/nvim/.config/nvim/init.lua`.
 
-- [ ] Add `performance = { rtp = { disabled_plugins = { "netrwPlugin", "tarPlugin", "zipPlugin", "gzip", "tutor", "tohtml" } } }` to the lazy.nvim options table.
-- [ ] Run smoke test + 3-run median; record here.
-- [ ] Commit: `perf(nvim): disable unused built-in plugins`.
-- [ ] Hand the GUI checklist from the spec to the user for spot-checking (image direct-open, completion/LSP on first file, format-on-save, `<C-p>`/`<C-n>`/`<leader>s`/`<leader>f`, lualine tree button).
+- [x] Add `performance = { rtp = { disabled_plugins = { "netrwPlugin", "tarPlugin", "zipPlugin", "gzip", "tutor", "tohtml" } } }` to the lazy.nvim options table.
+- [x] Run smoke test + 3-run median; record here.
+- [x] Commit: `perf(nvim): disable unused built-in plugins`.
+- [ ] Hand the GUI checklist from the spec to the user for spot-checking (image direct-open, completion/LSP on first file, format-on-save, `<C-p>`/`<C-n>`/`<leader>s`, lualine tree button, `nvim .` behaviour).
+
+**Result (2026-12-16):** smoke passed; startup median **25.7ms → 24.5ms** (5-run, min 23.7 / max 29.3). `nvim <directory>` exits cleanly headless with netrwPlugin disabled, but the dir buffer now opens empty instead of being hijacked by nvim-tree (whose hijack only applies once it loads) — added to the GUI checklist.

@@ -26,10 +26,10 @@ Source: audit issue #3 §1 (startup). The audit's line numbers are ~2 months sta
 
 The deferrals shift cost to first-file-open rather than removing it: `nvim file.ts` pays the same total, bare `nvim` (splash/scratch) and headless runs do not.
 
-## Eager-config costs removed
+## Eager-config costs measured — none worth gating
 
-- nvim-treesitter `install()` is gated on missing parsers (diff the wanted list against `get_installed()`): `M.install` reloads the parser registry and runs its async machinery before discovering everything is already installed. Kept only if the A/B measurement shows a real cost; dropped otherwise.
-- mason's unconditional `registry.refresh()` is left alone: gating it needs custom pcall-loop logic for an async refresh that doesn't block startup — not worth the complexity.
+- nvim-treesitter `install()`: **0.57ms** when all parsers are installed (the registry reload on the way to discovering that is cheap at HEAD). Left unconditional — a gating wrapper costs more complexity than the milliseconds it saves.
+- mason's unconditional `registry.refresh()`: left alone — gating it needs custom pcall-loop logic for an async refresh that doesn't block startup.
 
 ## Built-ins disabled
 

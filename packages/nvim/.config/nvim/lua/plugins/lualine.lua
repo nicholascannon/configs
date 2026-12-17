@@ -1,5 +1,5 @@
+-- Statusline (replaces vim-airline)
 return {
-	-- Statusline (replaces vim-airline)
 	{
 		"nvim-lualine/lualine.nvim",
 		dependencies = { "nvim-tree/nvim-web-devicons" },

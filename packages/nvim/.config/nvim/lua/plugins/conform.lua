@@ -1,5 +1,5 @@
+-- Formatting (replaces coc-prettier)
 return {
-	-- Formatting (replaces coc-prettier)
 	{
 		"stevearc/conform.nvim",
 		opts = {

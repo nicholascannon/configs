@@ -1,5 +1,5 @@
+-- File explorer (replaces NERDTree)
 return {
-	-- File explorer (replaces NERDTree)
 	{
 		"nvim-tree/nvim-tree.lua",
 		cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFileToggle" },

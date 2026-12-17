@@ -1,7 +1,7 @@
+-- Completion (replaces coc pum). Pinned to v1: v2 is pre-release with
+-- breaking changes. v1 releases ship a prebuilt fuzzy-matcher binary, so no
+-- Rust toolchain is needed.
 return {
-	-- Completion (replaces coc pum). Pinned to v1: v2 is pre-release with
-	-- breaking changes. v1 releases ship a prebuilt fuzzy-matcher binary, so no
-	-- Rust toolchain is needed.
 	{
 		"saghen/blink.cmp",
 		version = "1.*",

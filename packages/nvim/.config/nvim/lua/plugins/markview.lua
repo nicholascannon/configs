@@ -1,6 +1,6 @@
+-- In-buffer markdown rendering (headers, bold, lists, code blocks) — no
+-- browser needed. \mr toggles it on the current buffer.
 return {
-	-- In-buffer markdown rendering (headers, bold, lists, code blocks) — no
-	-- browser needed. \mr toggles it on the current buffer.
 	{
 		"OXY2DEV/markview.nvim",
 		lazy = false, -- plugin lazy-loads itself; upstream advises against lazy.nvim's ft/event

@@ -1,9 +1,9 @@
+-- Minimap of the whole buffer with a viewport indicator. Open by default
+-- (it follows the focused window, including CodeDiff panes); \mm toggles it.
+-- CodeDiff's integration and `init` refresh hooks extend this spec in
+-- plugins/codediff.lua (lazy.nvim does not merge `init` across fragments,
+-- so keep `init` unset here).
 return {
-	-- Minimap of the whole buffer with a viewport indicator. Open by default
-	-- (it follows the focused window, including CodeDiff panes); \mm toggles it.
-	-- CodeDiff's integration and `init` refresh hooks extend this spec in
-	-- plugins/codediff.lua (lazy.nvim does not merge `init` across fragments,
-	-- so keep `init` unset here).
 	{
 		"echasnovski/mini.map",
 		version = false,

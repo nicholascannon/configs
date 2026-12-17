@@ -1,5 +1,5 @@
+-- LSP: installer + config
 return {
-	-- LSP: installer + config
 	{
 		"mason-org/mason.nvim",
 		cmd = "Mason",

@@ -1,7 +1,7 @@
+-- Image display via the kitty graphics protocol (Ghostty). Renders image
+-- files opened as buffers; markdown integration is off so markview keeps
+-- sole ownership of markdown rendering.
 return {
-	-- Image display via the kitty graphics protocol (Ghostty). Renders image
-	-- files opened as buffers; markdown integration is off so markview keeps
-	-- sole ownership of markdown rendering.
 	{
 		"3rd/image.nvim",
 		build = false, -- magick_cli processor shells out to ImageMagick, no luarocks needed

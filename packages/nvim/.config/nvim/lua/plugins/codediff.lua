@@ -1,3 +1,9 @@
+-- VSCode-style diff review in its own tab, live-refreshing as an agent
+-- edits. \db branch + uncommitted vs origin default branch, \dv uncommitted
+-- vs HEAD, \dl latest commit only (read-only snapshots, no LSP), \dh commit
+-- history. In the view: t toggles inline/split, ]c/[c hunks, ]f/[f files,
+-- gf opens the file in the previous tab, q closes, g? lists keymaps.
+
 -- Everything the branch changes, committed or not: merge-base with the origin
 -- default branch vs the working tree. Ending at the working tree keeps the
 -- real file buffer in the diff, so LSP and edits work while reviewing.
@@ -53,11 +59,6 @@ local function codediff_minimap_lines()
 end
 
 return {
-	-- VSCode-style diff review in its own tab, live-refreshing as an agent
-	-- edits. \db branch + uncommitted vs origin default branch, \dv uncommitted
-	-- vs HEAD, \dl latest commit only (read-only snapshots, no LSP), \dh commit
-	-- history. In the view: t toggles inline/split, ]c/[c hunks, ]f/[f files,
-	-- gf opens the file in the previous tab, q closes, g? lists keymaps.
 	{
 		"esmuellert/codediff.nvim",
 		cmd = "CodeDiff",

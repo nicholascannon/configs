@@ -1,5 +1,5 @@
+-- Fuzzy finder (replaces fzf.vim)
 return {
-	-- Fuzzy finder (replaces fzf.vim)
 	{
 		"nvim-telescope/telescope.nvim",
 		-- Track master, not the 0.1.x tag: 0.1.x's previewer calls nvim-treesitter

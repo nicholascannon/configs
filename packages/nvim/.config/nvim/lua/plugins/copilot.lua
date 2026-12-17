@@ -22,12 +22,15 @@ local function copilot_commit()
 					if vim.fn.confirm("Commit with this message?\n\n" .. message, "&Yes\n&No", 2) ~= 1 then
 						return
 					end
-					local result = vim.system({ "git", "commit", "-F", "-" }, { stdin = message }):wait()
-					if result.code == 0 then
-						vim.notify("Committed")
-					else
-						vim.notify("git commit failed: " .. result.stderr, vim.log.levels.ERROR)
-					end
+					vim.system({ "git", "commit", "-F", "-" }, { stdin = message }, function(res)
+						vim.schedule(function()
+							if res.code == 0 then
+								vim.notify("Committed")
+							else
+								vim.notify("git commit failed: " .. res.stderr, vim.log.levels.ERROR)
+							end
+						end)
+					end)
 				end)
 			end,
 		})

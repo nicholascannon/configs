@@ -68,17 +68,8 @@ return {
 			{ "<leader>dl", "<cmd>CodeDiff HEAD~1 HEAD<cr>", desc = "CodeDiff: latest commit" },
 			{ "<leader>dh", "<cmd>CodeDiff history<cr>", desc = "CodeDiff: commit history" },
 		},
-		init = function()
-			-- vim.wo[win].number = false (CodeDiff's explorer, on layout toggle) also
-			-- rewrites the global default, so every later window loses its line numbers.
-			vim.api.nvim_create_autocmd("WinEnter", {
-				group = vim.api.nvim_create_augroup("codediff-line-numbers", { clear = true }),
-				callback = function()
-					vim.go.number = true
-					vim.go.relativenumber = true
-				end,
-			})
-		end,
+			-- Layout from the plugin opts below; the extra autocmds in `config` handle
+			-- explorer double-click, nvim-tree hiding and line-number defaults.
 		opts = {
 			highlights = { char_insert = "DiffTextAdd", char_delete = "DiffTextDelete" },
 			diff = {
@@ -144,6 +135,22 @@ return {
 				end
 			end
 			local group = vim.api.nvim_create_augroup("codediff", { clear = true })
+			-- The nui explorer mounts with a *local* number=false, and nvim copies the
+			-- current window's local window-option values into the *global* default
+			-- whenever a new window is created (:help new-window). Splits made while the
+			-- explorer is current — including the layout toggle recreating the diff
+			-- views — would otherwise leave every later window without line numbers.
+			-- Open and every layout-toggle recreate emit CodeDiffOpen, so resetting on
+			-- these events covers every clobber point without a session-long global
+			-- WinEnter autocmd.
+			vim.api.nvim_create_autocmd("User", {
+				group = group,
+				pattern = { "CodeDiffOpen", "CodeDiffClose" },
+				callback = function()
+					vim.go.number = true
+					vim.go.relativenumber = true
+				end,
+			})
 			vim.api.nvim_create_autocmd("User", {
 				group = group,
 				pattern = "CodeDiffOpen",

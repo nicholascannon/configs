@@ -58,7 +58,7 @@ local floor, sqrt, min, max = math.floor, math.sqrt, math.min, math.max
 local define_highlights, blend, should_show, open, recent_files, file_labels
 local random_quote, build_info, git_parts, refresh_boot
 local hide_chrome, restore_chrome
-local map_keys, open_file, dismiss, close, start_animation, render, build_lines
+local map_keys, open_file, dismiss, close, start_animation, render, build_layout, apply_layout
 local bust_lines, load_mesh, light_direction, new_buffers, project_vertices
 local fill_triangles, vertex_brightness, to_canvas
 local bayer_matrix, canvas_lines
@@ -247,6 +247,9 @@ function refresh_boot(state)
 	vim.list_extend(parts, state.git)
 
 	state.info[#state.info].text = table.concat(parts, " · ")
+	if state.layout then
+		state.layout.dirty = true
+	end
 	state.boot_ready = true
 end
 
@@ -340,6 +343,8 @@ function start_animation(state)
 	)
 end
 
+-- Per frame: rebuild the layout only when the window size changed or new
+-- info arrived; the bust is the only thing that changes otherwise.
 function render(state)
 	local win = vim.fn.bufwinid(state.buf)
 	if win == -1 then
@@ -349,25 +354,35 @@ function render(state)
 	if not state.boot_ready then
 		refresh_boot(state)
 	end
-	local lines, marks, entries = build_lines(state, win)
-	state.entries = entries
+	local layout = state.layout
+	if
+		not layout
+		or layout.dirty
+		or layout.width ~= vim.api.nvim_win_get_width(win)
+		or layout.height ~= vim.api.nvim_win_get_height(win)
+	then
+		apply_layout(state, win)
+		layout = state.layout
+	end
 
+	-- Only the bust rows are rewritten on a frame; the static lines and
+	-- extmarks above and below are left alone. bust_lines returns the raw
+	-- canvas rows, so the row indent from the layout is (re)applied here.
+	local bust = bust_lines(state, layout.cells_w, layout.cells_h)
+	local indent = string.rep(" ", layout.indent)
+	for i = 1, #bust do
+		bust[i] = indent .. bust[i]
+	end
 	local cursor = vim.api.nvim_win_get_cursor(win)
 	vim.bo[state.buf].modifiable = true
-	vim.api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
+	vim.api.nvim_buf_set_lines(state.buf, layout.bust_row0, layout.bust_row1, false, bust)
 	vim.bo[state.buf].modifiable = false
 	pcall(vim.api.nvim_win_set_cursor, win, cursor)
-
-	vim.api.nvim_buf_clear_namespace(state.buf, NS, 0, -1)
-	for _, mark in ipairs(marks) do
-		vim.api.nvim_buf_set_extmark(state.buf, NS, mark.row - 1, mark.col, {
-			end_col = mark.end_col,
-			hl_group = mark.hl,
-		})
-	end
 end
 
-function build_lines(state, win)
+-- Everything except the bust rows is static for a given window size and
+-- info text: built once per layout, never per frame.
+function build_layout(state, win)
 	local width = vim.api.nvim_win_get_width(win)
 	local height = vim.api.nvim_win_get_height(win)
 	local file_rows = #state.files > 0 and #state.files + 2 or 0
@@ -389,12 +404,13 @@ function build_lines(state, win)
 		lines[#lines + 1] = ""
 	end
 
-	local indent = center(bust_h * 2, width)
-	local bust = bust_lines(state, bust_h * 2, bust_h)
-	for _, text in ipairs(bust) do
-		local line = string.rep(" ", indent) .. text
-		lines[#lines + 1] = line
-		marks[#marks + 1] = { row = #lines, col = indent, end_col = #line, hl = "SplashBust" }
+	-- Placeholder bust rows (render rewrites the range each frame). A row is
+	-- always cells_w wide, so these marks stay valid as the content rotates.
+	local bust_row0, bust_row1 = #lines, #lines + bust_h
+	local indent = center(bust_h * 2, width)	for _ = 1, bust_h do
+		lines[#lines + 1] = string.rep(" ", indent + bust_h * 2)
+		marks[#marks + 1] =
+			{ row = #lines, col = indent, end_col = indent + bust_h * 2, hl = "SplashBust" }
 	end
 
 	lines[#lines + 1] = ""
@@ -419,14 +435,46 @@ function build_lines(state, win)
 			entries[add_text(label, pad)] = state.files[i]
 		end
 	end
-	return lines, marks, entries
+
+	return {
+		width = width,
+		height = height,
+		dirty = false,
+		lines = lines,
+		marks = marks,
+		entries = entries,
+		bust_row0 = bust_row0,
+		bust_row1 = bust_row1,
+		indent = indent,
+		cells_w = bust_h * 2,
+		cells_h = bust_h,
+	}
+end
+
+function apply_layout(state, win)
+	state.layout = build_layout(state, win)
+	state.entries = state.layout.entries
+
+	local cursor = vim.api.nvim_win_get_cursor(win)
+	vim.bo[state.buf].modifiable = true
+	vim.api.nvim_buf_set_lines(state.buf, 0, -1, false, state.layout.lines)
+	vim.bo[state.buf].modifiable = false
+	pcall(vim.api.nvim_win_set_cursor, win, cursor)
+
+	vim.api.nvim_buf_clear_namespace(state.buf, NS, 0, -1)
+	for _, mark in ipairs(state.layout.marks) do
+		vim.api.nvim_buf_set_extmark(state.buf, NS, mark.row - 1, mark.col, {
+			end_col = mark.end_col,
+			hl_group = mark.hl,
+		})
+	end
 end
 
 function bust_lines(state, cells_w, cells_h)
 	local buf = new_buffers(state, cells_w * 2, cells_h * 4)
 	project_vertices(state.mesh, buf, state.angle)
 	fill_triangles(state.mesh, buf)
-	return canvas_lines(to_canvas(buf), cells_w, cells_h)
+	return canvas_lines(to_canvas(state, buf), cells_w, cells_h)
 end
 
 -- Layout from scripts/bake-bust.py; `raw` is kept so the cdata views stay valid.
@@ -546,12 +594,21 @@ function fill_triangles(mesh, buf)
 end
 
 -- Ordered dither: a dot is on when its tone beats the Bayer threshold.
-function to_canvas(buf)
-	local canvas = {}
-	for row = 1, buf.h / 4 do
-		canvas[row] = {}
-		for col = 1, buf.w / 2 do
-			canvas[row][col] = 0
+-- Rows live on state (reallocated only on size change, zero-filled in place
+-- per frame) instead of a fresh 2D table 30 times a second.
+function to_canvas(state, buf)
+	local canvas = state.canvas
+	if not canvas or canvas.w ~= buf.w / 2 or canvas.h ~= buf.h / 4 then
+		canvas = { w = buf.w / 2, h = buf.h / 4 }
+		for row = 1, canvas.h do
+			canvas[row] = {}
+		end
+		state.canvas = canvas
+	end
+	for row = 1, canvas.h do
+		local cells = canvas[row]
+		for col = 1, canvas.w do
+			cells[col] = 0
 		end
 	end
 	for y = 0, buf.h - 1 do
@@ -561,7 +618,7 @@ function to_canvas(buf)
 				local row, col = floor(y / 4) + 1, floor(x / 2) + 1
 				canvas[row][col] = bit.bor(canvas[row][col], DOT_BITS[y % 4 + 1][x % 2 + 1])
 			end
-		end
+			end
 	end
 	return canvas
 end

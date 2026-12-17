@@ -22,7 +22,7 @@ return {
 				"<leader>s",
 				function()
 					require("telescope.builtin").live_grep({
-						additional_args = { "--hidden" },
+						additional_args = { "--hidden", "--glob", "!.git/**" },
 					})
 				end,
 				silent = true,

@@ -71,8 +71,12 @@ return {
 					-- (registered first, at startup); eslint-config-prettier disables the
 					-- stylistic rules that would otherwise fight it.
 					if client and client.name == "eslint" then
+						local group = vim.api.nvim_create_augroup("lsp-eslint-fix", { clear = false })
+						-- LspRestart re-attaches; without the clear each restart stacks
+						-- another BufWritePre on the same buffer.
+						vim.api.nvim_clear_autocmds({ buffer = bufnr, group = group })
 						vim.api.nvim_create_autocmd("BufWritePre", {
-							group = vim.api.nvim_create_augroup("lsp-eslint-fix", { clear = false }),
+							group = group,
 							buffer = bufnr,
 							command = "LspEslintFixAll",
 						})

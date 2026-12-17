@@ -77,7 +77,7 @@ return {
 			end
 			require("lualine").setup({
 				options = {
-					theme = "aero",
+					theme = require("themes.aero.lualine"),
 					globalstatus = true,
 					always_show_tabline = false,
 				},

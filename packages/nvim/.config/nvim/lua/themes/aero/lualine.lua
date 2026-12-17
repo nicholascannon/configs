@@ -1,6 +1,5 @@
--- Lualine looks for a theme named after vim.g.colors_name before falling back
--- to "auto", so this is picked up for the aero colorscheme.
-local c = require("aero.palette")
+-- Lualine theme for the Aero colorscheme.
+local c = require("themes.aero.palette")
 
 local function mode(color)
   return {

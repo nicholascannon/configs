@@ -28,34 +28,36 @@
 ## Ledger
 
 - Ruling: no git worktree — the repo is stowed into `$HOME`; verification needs the live symlink. Branch in the main checkout instead. — if wrong, only local history noise, branch is disposable.
+- Ruling (user steer: "don't over complicate for a few ms"): conform.nvim stays eager — its `<leader>f` mapping move is the most invasive change for the smallest win. mason `registry.refresh()` gating dropped — custom pcall logic for an async, non-blocking refresh. Treesitter install gate kept only if A/B shows a real cost. — cost if wrong: a few ms left on the table, recoverable later.
 
 ### Task 1: Defer eager plugins to lazy.nvim triggers
 
 **Files:** `packages/nvim/.config/nvim/init.lua`, `docs/superpowers/plans/2026-12-16-nvim-startup-defer.md` (this file, checkboxes), and the spec doc (committed together).
 
-- [ ] Create branch `nvim-startup-perf` from `main`; commit spec + plan docs.
-- [ ] Hoist telescope's `doc_dirs` to a file-level local above `require("lazy").setup` (used by both its `config` and the `<leader>s` keys handler).
-- [ ] mason-lspconfig spec: `event = { "BufReadPre", "BufNewFile" }`.
-- [ ] mason.nvim spec: `cmd = "Mason"`.
-- [ ] blink.cmp spec: `event = { "BufReadPre", "BufNewFile", "InsertEnter" }`.
-- [ ] gitsigns.nvim spec: `event = { "BufReadPre", "BufNewFile" }`.
-- [ ] vim-sleuth: string spec → table with `event = { "BufReadPre", "BufNewFile" }`.
-- [ ] telescope spec: `cmd = "Telescope"`, `keys` for `<C-p>` (find_files) and `<leader>s` (live_grep with doc dirs); delete both `map()` calls from its config.
-- [ ] nvim-tree spec: `cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFile" }`, `keys` for `<C-n>`; delete the `<C-n>` `map()` from its config.
-- [ ] conform spec: `event = { "BufReadPre", "BufNewFile", "BufWritePre" }`, `cmd = "ConformInfo"`, `keys` for `<leader>f` (modes n+v, same format-then-eslint-fixall body); delete the `map()` from its config.
-- [ ] image.nvim spec: `cond = function() return #vim.api.nvim_list_uis() > 0 end`, `event = { "BufReadPre", "BufNewFile" }`.
-- [ ] Verify headless: the `image.nvim: cannot query terminal size` line is gone and all eight deferred plugins report `lazy = true` / no `_.loaded` via `require("lazy").plugins()`.
-- [ ] Run `./scripts/nvim-smoke.sh` (must pass) and the 3-run startup median; record both here.
-- [ ] Commit: `perf(nvim): defer eager plugins to lazy.nvim triggers`.
+- [x] Create branch `nvim-startup-perf` from `main`; commit spec + plan docs.
+- [x] Hoist telescope's `doc_dirs` to a file-level local above `require("lazy").setup` (used by both its `config` and the `<leader>s` keys handler).
+- [x] mason-lspconfig spec: `event = { "BufReadPre", "BufNewFile" }`.
+- [x] mason.nvim spec: `cmd = "Mason"`.
+- [x] blink.cmp spec: `event = { "BufReadPre", "BufNewFile", "InsertEnter" }`.
+- [x] gitsigns.nvim spec: `event = { "BufReadPre", "BufNewFile" }`.
+- [x] vim-sleuth: string spec → table with `event = { "BufReadPre", "BufNewFile" }`.
+- [x] telescope spec: `cmd = "Telescope"`, `keys` for `<C-p>` (find_files) and `<leader>s` (live_grep with doc dirs); delete both `map()` calls from its config.
+- [x] nvim-tree spec: `cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFileToggle" }`, `keys` for `<C-n>`; delete the `<C-n>` `map()` from its config.
+- [x] image.nvim spec: `cond = function() return #vim.api.nvim_list_uis() > 0 end`, `event = { "BufReadPre", "BufNewFile" }`.
+- [x] Verify headless: the `image.nvim: cannot query terminal size` line is gone and all eight deferred plugins (conform stays eager — see ledger) report `lazy = true` / no `_.loaded` via `require("lazy").plugins()`.
+- [x] Run `./scripts/nvim-smoke.sh` (must pass) and the 3-run startup median; record both here.
+- [x] Commit: `perf(nvim): defer eager plugins to lazy.nvim triggers`.
 
-### Task 2: Gate mason refresh and treesitter install on missing tools
+**Result (2026-12-16):** smoke passed; headless startup median **66ms → 25.7ms** (5-run median, min 24.9 / max 27.7). Deferring mason-lspconfig also pulled mason + nvim-lspconfig + registry setup out of the eager path, which is why the win exceeds the audit's per-plugin estimates. image.nvim's headless error is gone (spec skipped via `cond`).
+
+### Task 2: Gate treesitter install on missing parsers
 
 **Files:** `packages/nvim/.config/nvim/init.lua`.
 
-- [ ] mason config: keep the headless guard; replace the unconditional `registry.refresh(...)` with a missing check over `prettier`, `biome`, `shellcheck`, `shfmt` (`pcall(registry.get_package, …)` + `is_installed()`); refresh + install only when at least one is missing; keep the `is_installing()` guard.
-- [ ] treesitter config: compute the wanted-parsers diff against `require("nvim-treesitter").get_installed()` and call `install()` with only the missing ones (no call at all when the list is empty).
+- [ ] Measure the current `install()` call's headless cost (A/B with the call commented out) — only proceed if it is meaningfully >1ms.
+- [ ] treesitter config: diff the wanted list against `require("nvim-treesitter").get_installed()` and call `install()` with only the missing ones (no call at all when the list is empty).
 - [ ] Run smoke test + 3-run median; record here.
-- [ ] Commit: `perf(nvim): skip mason refresh and treesitter install when up to date`.
+- [ ] Commit: `perf(nvim): skip treesitter parser install when up to date`.
 
 ### Task 3: Disable unused built-in plugins
 

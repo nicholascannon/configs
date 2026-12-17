@@ -10,6 +10,7 @@ Source: audit issue #3 §1 (startup). The audit's line numbers are ~2 months sta
 - `markview.nvim` — upstream advises against lazy.nvim `ft`/`event` for it
 - `nvim-treesitter` — highlighting can trigger for any buffer (its `install()` cost is gated instead, below)
 - `nvim-web-devicons` — dependency of lualine/tree/markview
+- `conform.nvim` — ~1ms; deferring it needs the most invasive change (moving the `<leader>f` format+eslint mapping) for the smallest win
 
 ## Deferrals
 
@@ -22,14 +23,13 @@ Source: audit issue #3 §1 (startup). The audit's line numbers are ~2 months sta
 | nvim-tree.lua | `cmd = {"NvimTreeToggle","NvimTreeOpen","NvimTreeFocus","NvimTreeFindFile"}` + `keys` (`<C-n>`) | lualine's tree button calls `:NvimTreeToggle`, itself a cmd trigger |
 | image.nvim | `cond = #vim.api.nvim_list_uis() > 0` + `event = {"BufReadPre","BufNewFile"}` | **deviation from the audit's VeryLazy:** image.nvim's setup registers its hijack autocmds on `WinNew`/`BufWinEnter`, which have already fired for a directly-opened image by VeryLazy time — `nvim foo.png` would show binary. BufReadPre loads it before those events. `cond` also kills the headless `cannot query terminal size` error |
 | gitsigns.nvim, vim-sleuth | `event = {"BufReadPre","BufNewFile"}` | |
-| conform.nvim | `event = {"BufReadPre","BufNewFile","BufWritePre"}` + `cmd = "ConformInfo"` + `keys` (`<leader>f`, modes n+v) | BufWritePre covers `:w` from a never-read scratch buffer |
 
 The deferrals shift cost to first-file-open rather than removing it: `nvim file.ts` pays the same total, bare `nvim` (splash/scratch) and headless runs do not.
 
 ## Eager-config costs removed
 
-- mason `registry.refresh()` runs only when one of prettier/biome/shellcheck/shfmt is missing. The registry shipped inside mason.nvim resolves `get_package` without a refresh; refresh is only needed to fetch install specs for a missing tool.
-- nvim-treesitter `install()` is gated on missing parsers (diff the wanted list against `get_installed()`) — skips the parser-registry reload when everything is already installed.
+- nvim-treesitter `install()` is gated on missing parsers (diff the wanted list against `get_installed()`): `M.install` reloads the parser registry and runs its async machinery before discovering everything is already installed. Kept only if the A/B measurement shows a real cost; dropped otherwise.
+- mason's unconditional `registry.refresh()` is left alone: gating it needs custom pcall-loop logic for an async refresh that doesn't block startup — not worth the complexity.
 
 ## Built-ins disabled
 
@@ -39,4 +39,4 @@ The deferrals shift cost to first-file-open rather than removing it: `nvim file.
 
 Per group, headless: `./scripts/nvim-smoke.sh` passes, `nvim --headless --startuptime` 3-run median recorded, deferred set confirmed via `require("lazy").plugins()`.
 
-GUI-only behaviors for the user to spot-check at the end: directly opening a `.png` renders; completion + LSP work in the first file opened; format-on-save works; `<C-p>`, `<C-n>`, `<leader>s`, `<leader>f` and the lualine tree button all still trigger correctly.
+GUI-only behaviors for the user to spot-check at the end: directly opening a `.png` renders; completion + LSP work in the first file opened; format-on-save works; `<C-p>`, `<C-n>`, `<leader>s` and the lualine tree button all still trigger correctly.

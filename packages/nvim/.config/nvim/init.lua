@@ -387,6 +387,13 @@ vim.opt.rtp:prepend(lazypath)
 -- manually. Set before lazy.setup so lualine's "auto" theme (below) reads it.
 vim.cmd.colorscheme("aero")
 
+-- Gitignored dirs that stay searchable via <C-p>/<leader>s (superpowers
+-- plans/docs live under gitignored paths). Everything else respects
+-- .gitignore, so node_modules and generated build output stay out —
+-- important in big monorepos where --no-ignore pulls in tens of thousands
+-- of artifacts.
+local doc_dirs = { "docs", ".superpowers", "specs", "plans", ".claude" }
+
 require("lazy").setup({
 	-- Treesitter (replaces syntax on + polyglot).
 	-- Uses the `main` branch — the only branch compatible with Neovim 0.12.
@@ -482,6 +489,14 @@ require("lazy").setup({
 	{
 		"3rd/image.nvim",
 		build = false, -- magick_cli processor shells out to ImageMagick, no luarocks needed
+		-- cond: headless nvim (the smoke test) has no terminal to query, which
+		-- errors. BufReadPre rather than VeryLazy: the hijack autocmds that render
+		-- a directly opened image (`nvim foo.png`) are registered at load and must
+		-- exist before the startup buffer's BufWinEnter fires.
+		cond = function()
+			return #vim.api.nvim_list_uis() > 0
+		end,
+		event = { "BufReadPre", "BufNewFile" },
 		opts = {
 			backend = "kitty",
 			processor = "magick_cli",
@@ -689,7 +704,11 @@ require("lazy").setup({
 	},
 
 	-- Git signs (replaces vim-gitgutter)
-	{ "lewis6991/gitsigns.nvim", opts = { current_line_blame = true } },
+	{
+		"lewis6991/gitsigns.nvim",
+		event = { "BufReadPre", "BufNewFile" },
+		opts = { current_line_blame = true },
+	},
 
 	-- Git commands (same as vim)
 	{
@@ -926,11 +945,13 @@ require("lazy").setup({
 	},
 
 	-- Tab-size detection (same as vim)
-	"tpope/vim-sleuth",
+	{ "tpope/vim-sleuth", event = { "BufReadPre", "BufNewFile" } },
 
 	-- File explorer (replaces NERDTree)
 	{
 		"nvim-tree/nvim-tree.lua",
+		cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFileToggle" },
+		keys = { { "<C-n>", "<cmd>NvimTreeToggle<CR>", silent = true, desc = "Toggle file tree" } },
 		dependencies = { "nvim-tree/nvim-web-devicons" },
 		opts = {
 			-- Show everything: dotfiles + gitignored (so superpowers docs under a
@@ -947,7 +968,6 @@ require("lazy").setup({
 		},
 		config = function(_, opts)
 			require("nvim-tree").setup(opts)
-			map("n", "<C-n>", "<cmd>NvimTreeToggle<CR>", { silent = true })
 			-- tab.sync.open builds a fresh tree window per tab at the configured
 			-- width, discarding manual resizes. Persist them as the new width.
 			vim.api.nvim_create_autocmd("WinResized", {
@@ -972,18 +992,43 @@ require("lazy").setup({
 		-- master APIs (ft_to_lang) removed in the main-branch rewrite. master uses
 		-- native vim.treesitter instead.
 		branch = "master",
+		cmd = "Telescope",
+		keys = {
+			-- <C-p> file finder (replaces fzf GFiles): gitignore-respecting + doc dirs.
+			{
+				"<C-p>",
+				function()
+					require("telescope.builtin").find_files()
+				end,
+				silent = true,
+				desc = "Find files (gitignore + doc dirs)",
+			},
+			-- <leader>s live grep (replaces :Ag). Whole tree respecting .gitignore,
+			-- plus the doc dirs so their content is searchable too.
+			{
+				"<leader>s",
+				function()
+					local dirs = { "." }
+					for _, d in ipairs(doc_dirs) do
+						if vim.fn.isdirectory(d) == 1 then
+							dirs[#dirs + 1] = d
+						end
+					end
+					require("telescope.builtin").live_grep({
+						search_dirs = dirs,
+						additional_args = { "--hidden" },
+					})
+				end,
+				silent = true,
+				desc = "Live grep (gitignore + doc dirs)",
+			},
+		},
 		dependencies = {
 			"nvim-lua/plenary.nvim",
 			{ "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
 		},
 		config = function()
 			local telescope = require("telescope")
-
-			-- Gitignored dirs that should still be searchable (superpowers plans/docs
-			-- live under gitignored paths). Everything else respects .gitignore, so
-			-- node_modules and generated build output stay out — important in big
-			-- monorepos where --no-ignore pulls in tens of thousands of artifacts.
-			local doc_dirs = { "docs", ".superpowers", "specs", "plans", ".claude" }
 
 			-- find_files backend: pass 1 lists the tree respecting .gitignore; pass 2
 			-- re-lists the doc dirs with --no-ignore; awk dedupes (order-preserving).
@@ -1046,23 +1091,6 @@ require("lazy").setup({
 				},
 			})
 			pcall(telescope.load_extension, "fzf")
-			local builtin = require("telescope.builtin")
-			-- <C-p> file finder (replaces fzf GFiles): gitignore-respecting + doc dirs.
-			map("n", "<C-p>", builtin.find_files, { silent = true })
-			-- <leader>s live grep (replaces :Ag). Whole tree respecting .gitignore,
-			-- plus the doc dirs so their content is searchable too.
-			map("n", "<leader>s", function()
-				local dirs = { "." }
-				for _, d in ipairs(doc_dirs) do
-					if vim.fn.isdirectory(d) == 1 then
-						dirs[#dirs + 1] = d
-					end
-				end
-				builtin.live_grep({
-					search_dirs = dirs,
-					additional_args = { "--hidden" },
-				})
-			end, { silent = true })
 		end,
 	},
 
@@ -1072,6 +1100,10 @@ require("lazy").setup({
 	{
 		"saghen/blink.cmp",
 		version = "1.*",
+		-- BufReadPre/BufNewFile (not just InsertEnter): blink registers its
+		-- completion capabilities via vim.lsp.config("*") when it loads, which
+		-- must happen before LSP clients start at the first file's FileType.
+		event = { "BufReadPre", "BufNewFile", "InsertEnter" },
 		opts = {
 			-- Navigate the LSP menu with arrows; <CR> confirms only an explicitly
 			-- selected item. <Tab> is left unbound so Copilot (when enabled) can use
@@ -1141,6 +1173,7 @@ require("lazy").setup({
 	-- LSP: installer + config
 	{
 		"mason-org/mason.nvim",
+		cmd = "Mason",
 		opts = {},
 		config = function(_, opts)
 			require("mason").setup(opts)
@@ -1168,6 +1201,7 @@ require("lazy").setup({
 			"mason-org/mason.nvim",
 			"neovim/nvim-lspconfig",
 		},
+		event = { "BufReadPre", "BufNewFile" },
 		-- mason-lspconfig auto-enables installed servers on nvim 0.11+, and
 		-- blink.cmp registers its completion capabilities via vim.lsp.config("*").
 		opts = {

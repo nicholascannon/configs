@@ -30,7 +30,11 @@ vim.opt.rtp:prepend(lazypath)
 -- manually. Set before lazy.setup so lualine reads it.
 vim.cmd.colorscheme("aero")
 
-require("lazy").setup({ { import = "plugins" } }, {
+require("lazy").setup({
+	-- One-liner plugins live here; anything with real config gets a file in lua/plugins/.
+	{ "tpope/vim-sleuth", event = { "BufReadPre", "BufNewFile" } },
+	{ import = "plugins" },
+}, {
 	install = { colorscheme = { "aero" } },
 	performance = {
 		rtp = {

@@ -56,7 +56,9 @@ return {
 				end)
 			end
 			vim.api.nvim_create_autocmd(
-				{ "VimEnter", "BufEnter", "BufWritePost", "FocusGained", "DirChanged", "TermClose" },
+				-- No BufEnter: git state only changes on write/focus/dir change,
+				-- and buffer hops would spawn git processes every 2 s for nothing.
+				{ "VimEnter", "BufWritePost", "FocusGained", "DirChanged", "TermClose" },
 				{ group = group, callback = refresh_branch_stat }
 			)
 			local function stat_component(field, hl_group)

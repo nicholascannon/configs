@@ -19,7 +19,8 @@ return {
 				local tab_hl = require("lualine.highlight").component_format_highlight(
 					tab.highlights[tab.current and "active" or "inactive"]
 				)
-				local bg = vim.api.nvim_get_hl(0, { name = tab_hl:match("%%#(.-)#"), link = false }).bg
+				local bg =
+					vim.api.nvim_get_hl(0, { name = tab_hl:match("%%#(.-)#"), link = false }).bg
 				local hl_name = ("LualineTabIcon_%s_%s"):format(color:sub(2), bg or "none")
 				if not defined_icon_groups[hl_name] then
 					vim.api.nvim_set_hl(0, hl_name, { fg = color, bg = bg })
@@ -32,7 +33,11 @@ return {
 				local path = vim.api.nvim_buf_get_name(buf)
 				local name = vim.fn.fnamemodify(path, ":t")
 				local devicons = require("nvim-web-devicons")
-				local icon, color = devicons.get_icon_color(name, vim.fn.fnamemodify(name, ":e"), { default = true })
+				local icon, color = devicons.get_icon_color(
+					name,
+					vim.fn.fnamemodify(name, ":e"),
+					{ default = true }
+				)
 				return colored_icon(icon, color, tab) .. " " .. label
 			end
 			-- Branch-wide diff stat, cached and refreshed asynchronously so the

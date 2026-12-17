@@ -77,7 +77,12 @@ return {
 					map("n", "gi", vim.lsp.buf.implementation, o("goto implementation"))
 					-- nowait: Neovim's global grr/grn/gra/gri/grt defaults share the "gr"
 					-- prefix, so without it this waits out timeoutlen before firing.
-					map("n", "gr", vim.lsp.buf.references, vim.tbl_extend("force", o("references"), { nowait = true }))
+					map(
+						"n",
+						"gr",
+						vim.lsp.buf.references,
+						vim.tbl_extend("force", o("references"), { nowait = true })
+					)
 					map("n", "<leader>rn", vim.lsp.buf.rename, o("rename"))
 					map("n", "<leader>ca", vim.lsp.buf.code_action, o("code action"))
 
@@ -89,7 +94,8 @@ return {
 					-- (registered first, at startup); eslint-config-prettier disables the
 					-- stylistic rules that would otherwise fight it.
 					if client and client.name == "eslint" then
-						local group = vim.api.nvim_create_augroup("lsp-eslint-fix", { clear = false })
+						local group =
+							vim.api.nvim_create_augroup("lsp-eslint-fix", { clear = false })
 						-- LspRestart re-attaches; without the clear each restart stacks
 						-- another BufWritePre on the same buffer.
 						vim.api.nvim_clear_autocmds({ buffer = bufnr, group = group })
@@ -103,7 +109,8 @@ return {
 					-- Highlights other occurrences of the symbol under the cursor while
 					-- idle; clears on cursor move.
 					if client and client:supports_method("textDocument/documentHighlight") then
-						local group = vim.api.nvim_create_augroup("lsp-document-highlight", { clear = false })
+						local group =
+							vim.api.nvim_create_augroup("lsp-document-highlight", { clear = false })
 						vim.api.nvim_clear_autocmds({ buffer = bufnr, group = group })
 						vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 							group = group,

@@ -117,11 +117,13 @@ function should_show()
 	if vim.api.nvim_buf_get_name(buf) ~= "" or vim.bo[buf].modified then
 		return false
 	end
-	return vim.api.nvim_buf_line_count(buf) == 1 and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
+	return vim.api.nvim_buf_line_count(buf) == 1
+		and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ""
 end
 
 function open()
-	local state = { win = vim.api.nvim_get_current_win(), angle = START_ANGLE, frame = 0, entries = {} }
+	local state =
+		{ win = vim.api.nvim_get_current_win(), angle = START_ANGLE, frame = 0, entries = {} }
 	state.mesh = load_mesh()
 	state.files = recent_files()
 	state.labels = file_labels(state.files)
@@ -166,7 +168,11 @@ function recent_files()
 	local root = vim.uv.cwd() .. "/"
 	local files = {}
 	for _, path in ipairs(vim.v.oldfiles) do
-		if vim.startswith(path, root) and not path:find("/.git/", 1, true) and vim.fn.filereadable(path) == 1 then
+		if
+			vim.startswith(path, root)
+			and not path:find("/.git/", 1, true)
+			and vim.fn.filereadable(path) == 1
+		then
 			files[#files + 1] = path
 			if #files == MAX_FILES then
 				break
@@ -192,7 +198,8 @@ end
 
 function build_info()
 	local version = vim.version()
-	local build_type = vim.api.nvim_exec2("version", { output = true }).output:match("Build type: (%S+)")
+	local build_type =
+		vim.api.nvim_exec2("version", { output = true }).output:match("Build type: (%S+)")
 	local uname = vim.uv.os_uname()
 	local detail = table.concat({
 		build_type or "unknown",
@@ -200,7 +207,10 @@ function build_info()
 		uname.sysname .. " " .. uname.machine,
 	}, " · ")
 	return {
-		{ text = string.format("NVIM v%d.%d.%d", version.major, version.minor, version.patch), hl = "Title" },
+		{
+			text = string.format("NVIM v%d.%d.%d", version.major, version.minor, version.patch),
+			hl = "Title",
+		},
 		{ text = detail, hl = "SplashDim" },
 		-- Filled in by refresh_boot once lazy.nvim has its startup time.
 		{ text = "", hl = "SplashDim" },
@@ -218,7 +228,8 @@ function git_parts(on_result)
 		end
 		local name = vim.trim(branch.stdout or "")
 		vim.system({ "git", "status", "--porcelain" }, { text = true }, function(status)
-			local changed = vim.split(status.code == 0 and status.stdout or "", "\n", { trimempty = true })
+			local changed =
+				vim.split(status.code == 0 and status.stdout or "", "\n", { trimempty = true })
 			vim.schedule(function()
 				on_result({
 					name ~= "" and name or "detached",
@@ -407,7 +418,8 @@ function build_layout(state, win)
 	-- Placeholder bust rows (render rewrites the range each frame). A row is
 	-- always cells_w wide, so these marks stay valid as the content rotates.
 	local bust_row0, bust_row1 = #lines, #lines + bust_h
-	local indent = center(bust_h * 2, width)	for _ = 1, bust_h do
+	local indent = center(bust_h * 2, width)
+	for _ = 1, bust_h do
 		lines[#lines + 1] = string.rep(" ", indent + bust_h * 2)
 		marks[#marks + 1] =
 			{ row = #lines, col = indent, end_col = indent + bust_h * 2, hl = "SplashBust" }
@@ -618,7 +630,7 @@ function to_canvas(state, buf)
 				local row, col = floor(y / 4) + 1, floor(x / 2) + 1
 				canvas[row][col] = bit.bor(canvas[row][col], DOT_BITS[y % 4 + 1][x % 2 + 1])
 			end
-			end
+		end
 	end
 	return canvas
 end
@@ -631,7 +643,9 @@ function bayer_matrix()
 		for y = 0, size * 2 - 1 do
 			for x = 0, size * 2 - 1 do
 				local base = 4 * m[(y % size) * size + x % size + 1]
-				local quadrant = ({ [0] = 0, 2, 3, 1 })[math.floor(y / size) * 2 + math.floor(x / size)]
+				local quadrant = ({ [0] = 0, 2, 3, 1 })[math.floor(y / size) * 2 + math.floor(
+					x / size
+				)]
 				grown[y * size * 2 + x + 1] = base + quadrant
 			end
 		end

@@ -30,4 +30,17 @@ if grep -nE 'Error in |Error executing|Failed to run|E[0-9]{3,4}:' "$output"; th
   exit 1
 fi
 
+# Soft gate: stylua comes from mason (~/.local/share/nvim/mason/bin, not on
+# the shell PATH) or brew; skip if neither is present (fresh machine).
+stylua_bin="$(command -v stylua || true)"
+if [ -z "$stylua_bin" ] && [ -x "$HOME/.local/share/nvim/mason/bin/stylua" ]; then
+	stylua_bin="$HOME/.local/share/nvim/mason/bin/stylua"
+fi
+if [ -n "$stylua_bin" ]; then
+	if ! "$stylua_bin" --check "$NVIM_CONFIG"; then
+		echo "nvim smoke test: stylua --check failed (run stylua in $NVIM_CONFIG)" >&2
+		exit 1
+	fi
+fi
+
 echo "nvim smoke test passed"

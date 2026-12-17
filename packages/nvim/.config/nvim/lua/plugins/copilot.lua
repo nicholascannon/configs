@@ -16,10 +16,16 @@ local function copilot_commit()
 					local content = response.content
 					local message = vim.trim(content:match("```gitcommit\n(.-)\n```") or content)
 					if message == "" then
-						vim.notify("copilot_commit: no commit message generated", vim.log.levels.ERROR)
+						vim.notify(
+							"copilot_commit: no commit message generated",
+							vim.log.levels.ERROR
+						)
 						return
 					end
-					if vim.fn.confirm("Commit with this message?\n\n" .. message, "&Yes\n&No", 2) ~= 1 then
+					if
+						vim.fn.confirm("Commit with this message?\n\n" .. message, "&Yes\n&No", 2)
+						~= 1
+					then
 						return
 					end
 					vim.system({ "git", "commit", "-F", "-" }, { stdin = message }, function(res)
@@ -27,7 +33,10 @@ local function copilot_commit()
 							if res.code == 0 then
 								vim.notify("Committed")
 							else
-								vim.notify("git commit failed: " .. res.stderr, vim.log.levels.ERROR)
+								vim.notify(
+									"git commit failed: " .. res.stderr,
+									vim.log.levels.ERROR
+								)
 							end
 						end)
 					end)

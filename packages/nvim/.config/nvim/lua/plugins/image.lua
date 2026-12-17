@@ -34,7 +34,12 @@ return {
 				if file then
 					file:close()
 				end
-				if not header or #header < 30 or header:sub(1, 4) ~= "RIFF" or header:sub(9, 12) ~= "WEBP" then
+				if
+					not header
+					or #header < 30
+					or header:sub(1, 4) ~= "RIFF"
+					or header:sub(9, 12) ~= "WEBP"
+				then
 					return get_dimensions(path)
 				end
 				local b = { header:byte(1, 30) }
@@ -46,7 +51,10 @@ return {
 					}
 				elseif chunk == "VP8L" then
 					local bits = b[22] + b[23] * 256 + b[24] * 65536 + b[25] * 16777216
-					return { width = 1 + bit.band(bits, 0x3FFF), height = 1 + bit.band(bit.rshift(bits, 14), 0x3FFF) }
+					return {
+						width = 1 + bit.band(bits, 0x3FFF),
+						height = 1 + bit.band(bit.rshift(bits, 14), 0x3FFF),
+					}
 				end
 				return get_dimensions(path)
 			end

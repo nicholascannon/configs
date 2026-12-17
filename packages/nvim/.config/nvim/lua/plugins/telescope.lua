@@ -39,8 +39,16 @@ return {
 			local find_command = { "rg", "--files", "--hidden", "--glob", "!.git/**" }
 
 			local previewers = require("telescope.previewers")
-			local image_extensions =
-				{ png = true, jpg = true, jpeg = true, gif = true, webp = true, bmp = true, avif = true, heic = true }
+			local image_extensions = {
+				png = true,
+				jpg = true,
+				jpeg = true,
+				gif = true,
+				webp = true,
+				bmp = true,
+				avif = true,
+				heic = true,
+			}
 			local preview_image
 			local preview_token = 0
 
@@ -65,7 +73,10 @@ return {
 					if token ~= preview_token or not vim.api.nvim_win_is_valid(opts.winid) then
 						return
 					end
-					preview_image = require("image").from_file(filepath, { window = opts.winid, buffer = bufnr })
+					preview_image = require("image").from_file(
+						filepath,
+						{ window = opts.winid, buffer = bufnr }
+					)
 					if preview_image then
 						preview_image:render()
 					end

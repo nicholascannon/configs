@@ -68,8 +68,8 @@ return {
 			{ "<leader>dl", "<cmd>CodeDiff HEAD~1 HEAD<cr>", desc = "CodeDiff: latest commit" },
 			{ "<leader>dh", "<cmd>CodeDiff history<cr>", desc = "CodeDiff: commit history" },
 		},
-			-- Layout from the plugin opts below; the extra autocmds in `config` handle
-			-- explorer double-click, nvim-tree hiding and line-number defaults.
+		-- Layout from the plugin opts below; the extra autocmds in `config` handle
+		-- explorer double-click, nvim-tree hiding and line-number defaults.
 		opts = {
 			highlights = { char_insert = "DiffTextAdd", char_delete = "DiffTextDelete" },
 			diff = {
@@ -177,7 +177,8 @@ return {
 					for _, win in ipairs(vim.v.event.windows) do
 						if
 							vim.api.nvim_win_is_valid(win)
-							and vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "codediff-explorer"
+							and vim.bo[vim.api.nvim_win_get_buf(win)].filetype
+								== "codediff-explorer"
 						then
 							local explorer = require("codediff.config").options.explorer
 							if explorer.position ~= "bottom" then
@@ -223,8 +224,13 @@ return {
 				callback = function()
 					vim.defer_fn(function()
 						local minimap = package.loaded["mini.map"]
-						if minimap and minimap.current.win_data[vim.api.nvim_get_current_tabpage()] then
-							minimap.refresh({}, { integrations = true, lines = false, scrollbar = false })
+						if
+							minimap and minimap.current.win_data[vim.api.nvim_get_current_tabpage()]
+						then
+							minimap.refresh(
+								{},
+								{ integrations = true, lines = false, scrollbar = false }
+							)
 						end
 					end, 100)
 				end,

@@ -33,7 +33,12 @@ function M.attach(bufnr)
 			local is_file = node and node.type ~= "directory" and not node.nodes
 			local pressed_on_name = false
 			if is_file and press_pos and press_pos.winid == vim.api.nvim_get_current_win() then
-				local line = vim.api.nvim_buf_get_lines(bufnr, press_pos.line - 1, press_pos.line, false)[1] or ""
+				local line = vim.api.nvim_buf_get_lines(
+					bufnr,
+					press_pos.line - 1,
+					press_pos.line,
+					false
+				)[1] or ""
 				local name_start, name_end = line:find(node.name, 1, true)
 				pressed_on_name = name_start ~= nil
 					and press_pos.column >= name_start

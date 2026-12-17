@@ -30,7 +30,9 @@ return {
 							vim.api.nvim_win_is_valid(win)
 							and vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "NvimTree"
 						then
-							require("nvim-tree.api").tree.resize({ absolute = vim.api.nvim_win_get_width(win) })
+							require("nvim-tree.api").tree.resize({
+								absolute = vim.api.nvim_win_get_width(win),
+							})
 						end
 					end
 				end,

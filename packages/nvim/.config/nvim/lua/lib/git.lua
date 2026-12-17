@@ -34,12 +34,15 @@ end
 -- The repo's default branch: origin/HEAD, falling back to origin/main /
 -- origin/master. Returns nil (after notifying) when none resolves.
 function M.default_branch()
-	local res = vim.system({ "git", "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD" }, { text = true })
-		:wait()
+	local res = vim.system(
+		{ "git", "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD" },
+		{ text = true }
+	):wait()
 	local base = res.code == 0 and vim.trim(res.stdout or ""):gsub("^origin/", "") or ""
 	if base == "" then
 		for _, b in ipairs({ "main", "master" }) do
-			local check = vim.system({ "git", "rev-parse", "--quiet", "--verify", "origin/" .. b }):wait()
+			local check = vim.system({ "git", "rev-parse", "--quiet", "--verify", "origin/" .. b })
+				:wait()
 			if check.code == 0 then
 				base = b
 				break

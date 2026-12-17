@@ -140,7 +140,7 @@ return {
 				end
 				stat_running = true
 				last_stat_run = vim.uv.now()
-				require("config.git").branch_stat(vim.fn.getcwd(), function(stat)
+				require("lib.git").branch_stat(vim.fn.getcwd(), function(stat)
 					stat_running = false
 					if not vim.deep_equal(stat, branch_stat) then
 						branch_stat = stat

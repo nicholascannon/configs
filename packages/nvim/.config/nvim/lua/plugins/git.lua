@@ -2,7 +2,7 @@
 -- default branch vs the working tree. Ending at the working tree keeps the
 -- real file buffer in the diff, so LSP and edits work while reviewing.
 local function codediff_vs_base()
-	local base = require("config.git").default_branch()
+	local base = require("lib.git").default_branch()
 	if base then
 		vim.cmd("CodeDiff origin/" .. base .. "...")
 	end

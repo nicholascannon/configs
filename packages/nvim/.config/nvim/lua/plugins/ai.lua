@@ -1,27 +1,7 @@
--- Command-line spinner shown while waiting on the LLM. Returns a closer.
-local function start_spinner(text)
-	local frames = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
-	local frame = 0
-	local timer = vim.uv.new_timer()
-	timer:start(
-		0,
-		80,
-		vim.schedule_wrap(function()
-			frame = (frame % #frames) + 1
-			vim.api.nvim_echo({ { frames[frame] .. " " .. text } }, false, {})
-		end)
-	)
-	return function()
-		timer:stop()
-		timer:close()
-		vim.api.nvim_echo({ { "" } }, false, {})
-	end
-end
-
 -- Generate a commit message from the staged diff (Copilot's "Commit" prompt)
 -- and, after a manual confirm, commit with it. Requires staged changes.
 local function copilot_commit()
-	local close_spinner = start_spinner("Generating commit message...")
+	local close_spinner = require("lib.spinner").start("Generating commit message...")
 	local prompt = require("CopilotChat.config.prompts").Commit
 	require("CopilotChat").ask(
 		prompt.prompt,

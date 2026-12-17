@@ -15,7 +15,7 @@ return {
 			-- here.
 			local registry = require("mason-registry")
 			registry.refresh(vim.schedule_wrap(function()
-				for _, name in ipairs({ "prettier", "biome", "shellcheck", "shfmt" }) do
+				for _, name in ipairs({ "prettier", "biome", "shellcheck", "shfmt", "stylua" }) do
 					local ok, pkg = pcall(registry.get_package, name)
 					if ok and not pkg:is_installed() and not pkg:is_installing() then
 						pkg:install()
@@ -32,6 +32,24 @@ return {
 		},
 		event = { "BufReadPre", "BufNewFile" },
 		init = function()
+			-- lua_ls needs the runtime + luv libraries to resolve vim.* and
+			-- async APIs; registered before mason-lspconfig auto-enables servers.
+			vim.lsp.config("lua_ls", {
+				settings = {
+					Lua = {
+						runtime = { version = "LuaJIT" },
+						workspace = {
+							library = {
+								vim.env.VIMRUNTIME .. "/lua",
+								-- lua-language-server expands ${3rd} to its bundled libs.
+								"${3rd}/luv/library",
+							},
+							checkThirdParty = false,
+						},
+						diagnostics = { globals = { "vim" } },
+					},
+				},
+			})
 			local map = vim.keymap.set
 
 			vim.api.nvim_create_autocmd("LspAttach", {
@@ -126,6 +144,7 @@ return {
 		opts = {
 			ensure_installed = {
 				"ts_ls",
+				"lua_ls",
 				"bashls",
 				"eslint",
 				"jsonls",

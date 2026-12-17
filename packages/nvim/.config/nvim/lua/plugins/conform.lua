@@ -12,6 +12,7 @@ return {
 				javascriptreact = { "biome", "prettier", stop_after_first = true },
 				typescriptreact = { "biome", "prettier", stop_after_first = true },
 				json = { "biome", "prettier", stop_after_first = true },
+				lua = { "stylua" },
 				yaml = { "prettier" },
 				html = { "prettier" },
 				css = { "prettier" },

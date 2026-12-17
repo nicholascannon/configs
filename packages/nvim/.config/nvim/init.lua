@@ -36,6 +36,7 @@ require("lazy").setup({
 	{ import = "plugins" },
 }, {
 	install = { colorscheme = { "aero" } },
+	change_detection = { notify = false },
 	performance = {
 		rtp = {
 			-- nvim-tree replaces netrw; the rest are archive/tutorial helpers

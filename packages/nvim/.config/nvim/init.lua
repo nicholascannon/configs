@@ -883,19 +883,6 @@ require("lazy").setup({
 				},
 				window = { width = 10, winblend = 35, show_integration_count = false },
 			})
-
-			local function style_minimap()
-				local function fg(group)
-					return vim.api.nvim_get_hl(0, { name = group, link = false }).fg
-				end
-				local bg = vim.api.nvim_get_hl(0, { name = "Normal", link = false }).bg
-				vim.api.nvim_set_hl(0, "MiniMapNormal", { fg = fg("LineNr"), bg = bg })
-				vim.api.nvim_set_hl(0, "MiniMapSymbolView", { fg = fg("Comment"), bg = bg })
-				vim.api.nvim_set_hl(0, "MiniMapSymbolLine", { fg = fg("Function"), bg = bg })
-				vim.api.nvim_set_hl(0, "MiniMapSymbolCount", { fg = fg("Comment"), bg = bg })
-			end
-			style_minimap()
-			vim.api.nvim_create_autocmd("ColorScheme", { callback = style_minimap })
 			minimap.open()
 		end,
 	},

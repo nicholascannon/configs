@@ -1,18 +1,6 @@
 -- Lualine looks for a theme named after vim.g.colors_name before falling back
--- to "auto", so this is picked up for the aero colorscheme. Hex values are
--- copied from colors/aero.lua (its palette is local to that file).
-local c = {
-  bg = "#161616",
-  bg_dark = "#101010",
-  bg_elevated = "#1e1e1e",
-  fg = "#e2e2e2",
-  fg_muted = "#888888",
-  white = "#e2e2e2",
-  green = "#5cc191",
-  blue = "#3898e0",
-  purple = "#b483e8",
-  amber = "#e0ab4f",
-}
+-- to "auto", so this is picked up for the aero colorscheme.
+local c = require("aero.palette")
 
 local function mode(color)
   return {
@@ -22,13 +10,13 @@ local function mode(color)
   }
 end
 
-local command = mode(c.blue)
+local command = mode(c.accent)
 
 return {
-  normal = mode(c.white),
-  insert = mode(c.green),
-  visual = mode(c.purple),
-  replace = mode(c.amber),
+  normal = mode(c.fg),
+  insert = mode(c.string),
+  visual = mode(c.keyword),
+  replace = mode(c.constant),
   command = command,
   terminal = command,
   inactive = {

@@ -9,46 +9,7 @@ end
 vim.o.background = "dark"
 vim.g.colors_name = "aero"
 
-local c = {
-  bg = "#161616",
-  bg_dark = "#101010",
-  bg_elevated = "#1e1e1e",
-  -- Lighter than bg_elevated so LSP hover/diagnostic floats stand out from code.
-  bg_float = "#262626",
-  bg_active_line = "#262626",
-  fg = "#e2e2e2",
-  fg_muted = "#888888",
-  fg_disabled = "#3a3a3a",
-  border = "#222222",
-  border_focused = "#333333",
-  line_nr = "#5c5c5c",
-  line_nr_active = "#888888",
-  accent = "#3898e0",
-  comment = "#7a7a88",
-  comment_doc = "#8a8a9e",
-  string = "#5cc191",
-  constant = "#e0ab4f",
-  keyword = "#b483e8",
-  func = "#3898e0",
-  variable_special = "#e0ab4f",
-  parameter = "#c9a8ec",
-  operator = "#a8a8b3",
-  punctuation = "#8a8a95",
-  tag = "#f07686",
-  attribute = "#e0ab4f",
-  error = "#e0556e",
-  warning = "#c79334",
-  info = "#5b8def",
-  hint = "#85858f",
-  created = "#3fa372",
-  deleted = "#e0556e",
-  modified = "#c79334",
-  -- Brighter than the source theme's #3366ff blends (#1c2645 / #1b2440),
-  -- which sat at ~1.2:1 against bg and were nearly invisible. Search is
-  -- warm so it reads differently from a selection.
-  selection = "#24345c",
-  search = "#3a3220",
-}
+local c = require("aero.palette")
 
 local hl = vim.api.nvim_set_hl
 
@@ -223,6 +184,12 @@ hl(0, "GitSignsDelete", { fg = c.deleted })
 -- Default links to NonText (fg_disabled, near-bg — meant for tildes/eol
 -- markers, too dark to read here). Use the same muted gray as StatusLineNC.
 hl(0, "GitSignsCurrentLineBlame", { fg = c.fg_muted })
+
+-- mini.map
+hl(0, "MiniMapNormal", { fg = c.line_nr, bg = c.bg })
+hl(0, "MiniMapSymbolView", { fg = c.comment, bg = c.bg })
+hl(0, "MiniMapSymbolLine", { fg = c.func, bg = c.bg })
+hl(0, "MiniMapSymbolCount", { fg = c.comment, bg = c.bg })
 
 -- Terminal ANSI colors (ported verbatim from Aero.json's terminal.ansi.*,
 -- including its bright_black == white quirk)

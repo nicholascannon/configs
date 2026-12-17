@@ -47,6 +47,15 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 
 ## Architecture Notes
 
+**Neovim config structure (`packages/nvim/.config/nvim/`):**
+
+- `init.lua` — bootstrap only, plus inline one-liner plugins (e.g. `vim-sleuth`). Anything with real config gets its own file in `lua/plugins/`.
+- `lua/plugins/` — one file per plugin (tiny related pairs like `gitsigns` + `vim-fugitive` share `git.lua`; tightly coupled pairs like `copilot.lua` + `CopilotChat` share `copilot.lua`). Put the plugin description comment at the top of single-plugin files.
+- `lua/config/` — editor configuration only (`options.lua`, `keymaps.lua`).
+- `lua/lib/` — shared helper modules (`git.lua`, `spinner.lua`). Feature modules (`splash.lua`, `tree_drag.lua`) stay directly under `lua/`.
+- `lua/themes/aero/` — owns the full Aero theme (`init.lua`, `palette.lua`, `lualine.lua`); `colors/aero.lua` is a 1-line `:colorscheme` shim.
+- Put every `nvim_create_autocmd` in a named `augroup`, and restow `nvim` (`stow --no-folding --dir=packages --target="$HOME" --restow nvim`) whenever adding or removing files.
+
 **Scripts:** `scripts/` holds standalone helpers that `install.sh` does not call. `bake-bust.py <model.glb> [out.bin]` bakes the mesh the nvim splash rasterizes (stdlib only).
 
 **Stow symlink drift:** external tools (e.g. aicodemetricsd rewriting `~/.claude/settings.json`) atomically replace symlinks with real files, which makes stow fail. `install.sh` runs `remove_drifted_targets` before restowing: for every file or symlink under `packages/<pkg>/`, it deletes whatever sits at the matching `$HOME` path unless it is the repo file. The drift pass only checks matching paths; separate installer steps deliberately update Pi’s live settings and MCP files.

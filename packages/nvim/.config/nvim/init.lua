@@ -387,13 +387,6 @@ vim.opt.rtp:prepend(lazypath)
 -- manually. Set before lazy.setup so lualine's "auto" theme (below) reads it.
 vim.cmd.colorscheme("aero")
 
--- Gitignored dirs that stay searchable via <C-p>/<leader>s (superpowers
--- plans/docs live under gitignored paths). Everything else respects
--- .gitignore, so node_modules and generated build output stay out —
--- important in big monorepos where --no-ignore pulls in tens of thousands
--- of artifacts.
-local doc_dirs = { "docs", ".superpowers", "specs", "plans", ".claude" }
-
 require("lazy").setup({
 	-- Treesitter (replaces syntax on + polyglot).
 	-- Uses the `main` branch — the only branch compatible with Neovim 0.12.
@@ -994,33 +987,25 @@ require("lazy").setup({
 		branch = "master",
 		cmd = "Telescope",
 		keys = {
-			-- <C-p> file finder (replaces fzf GFiles): gitignore-respecting + doc dirs.
+			-- <C-p> file finder (replaces fzf GFiles).
 			{
 				"<C-p>",
 				function()
 					require("telescope.builtin").find_files()
 				end,
 				silent = true,
-				desc = "Find files (gitignore + doc dirs)",
+				desc = "Find files",
 			},
-			-- <leader>s live grep (replaces :Ag). Whole tree respecting .gitignore,
-			-- plus the doc dirs so their content is searchable too.
+			-- <leader>s live grep (replaces :Ag).
 			{
 				"<leader>s",
 				function()
-					local dirs = { "." }
-					for _, d in ipairs(doc_dirs) do
-						if vim.fn.isdirectory(d) == 1 then
-							dirs[#dirs + 1] = d
-						end
-					end
 					require("telescope.builtin").live_grep({
-						search_dirs = dirs,
 						additional_args = { "--hidden" },
 					})
 				end,
 				silent = true,
-				desc = "Live grep (gitignore + doc dirs)",
+				desc = "Live grep",
 			},
 		},
 		dependencies = {
@@ -1030,18 +1015,7 @@ require("lazy").setup({
 		config = function()
 			local telescope = require("telescope")
 
-			-- find_files backend: pass 1 lists the tree respecting .gitignore; pass 2
-			-- re-lists the doc dirs with --no-ignore; awk dedupes (order-preserving).
-			local find_command = {
-				"sh",
-				"-c",
-				"{ rg --files --hidden --glob '!.git/**'; "
-					.. "for d in "
-					.. table.concat(doc_dirs, " ")
-					.. "; do "
-					.. '[ -d "$d" ] && rg --files --hidden --no-ignore --glob \'!.git/**\' -- "$d"; '
-					.. "done; } | awk '!seen[$0]++'",
-			}
+			local find_command = { "rg", "--files", "--hidden", "--glob", "!.git/**" }
 
 			local previewers = require("telescope.previewers")
 			local image_extensions =

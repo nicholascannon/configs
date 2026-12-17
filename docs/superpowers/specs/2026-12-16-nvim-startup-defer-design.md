@@ -20,7 +20,7 @@ Source: audit issue #3 §1 (startup). The audit's line numbers are ~2 months sta
 | mason.nvim | `cmd = "Mason"` | still loads as mason-lspconfig's dependency |
 | blink.cmp | `event = {"BufReadPre","BufNewFile","InsertEnter"}` | blink registers `vim.lsp.config("*")` capabilities at plugin load; BufReadPre keeps that ahead of LSP client init (FileType) |
 | telescope.nvim | `cmd = "Telescope"` + `keys` (`<C-p>`, `<leader>s`) | mappings move from `config` into the spec; `doc_dirs` hoisted to a file-level local shared by `config` and the `<leader>s` handler |
-| nvim-tree.lua | `cmd = {"NvimTreeToggle","NvimTreeOpen","NvimTreeFocus","NvimTreeFindFile"}` + `keys` (`<C-n>`) | lualine's tree button calls `:NvimTreeToggle`, itself a cmd trigger |
+| nvim-tree.lua | `cmd = {"NvimTreeToggle","NvimTreeOpen","NvimTreeFocus","NvimTreeFindFileToggle"}` + `keys` (`<C-n>`) | lualine's tree button calls `:NvimTreeToggle`, itself a cmd trigger |
 | image.nvim | `cond = #vim.api.nvim_list_uis() > 0` + `event = {"BufReadPre","BufNewFile"}` | **deviation from the audit's VeryLazy:** image.nvim's setup registers its hijack autocmds on `WinNew`/`BufWinEnter`, which have already fired for a directly-opened image by VeryLazy time — `nvim foo.png` would show binary. BufReadPre loads it before those events. `cond` also kills the headless `cannot query terminal size` error |
 | gitsigns.nvim, vim-sleuth | `event = {"BufReadPre","BufNewFile"}` | |
 

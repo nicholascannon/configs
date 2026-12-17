@@ -68,6 +68,14 @@
 - [x] Add `performance = { rtp = { disabled_plugins = { "netrwPlugin", "tarPlugin", "zipPlugin", "gzip", "tutor", "tohtml" } } }` to the lazy.nvim options table.
 - [x] Run smoke test + 3-run median; record here.
 - [x] Commit: `perf(nvim): disable unused built-in plugins`.
-- [ ] Hand the GUI checklist from the spec to the user for spot-checking (image direct-open, completion/LSP on first file, format-on-save, `<C-p>`/`<C-n>`/`<leader>s`, lualine tree button, `nvim .` behaviour).
+- [x] Hand the GUI checklist from the spec to the user for spot-checking (image direct-open, completion/LSP on first file, format-on-save, `<C-p>`/`<C-n>`/`<leader>s`, lualine tree button, `nvim .` behaviour; fresh-machine note: installs now start at first file open, so a server finishing install after the first buffer's FileType needs a reopen to attach).
+
+### Final review (2026-12-16, fresh-context reviewer)
+
+**Verdict: ready to merge with fixes.** No criticals. All seven review-focus points verified statically: blink-before-LSP-init ordering, image.nvim BufReadPre reasoning, telescope keys/config ordering, no dangling references, lualine tree button via cmd trigger, mason dependency chain, built-ins list. `git diff main..fe231bd --stat` confirms `lazy-lock.json` untouched.
+
+- **Important #1 (telescope image previewer errors because image.nvim is lazy) — pushed back with evidence:** lazy.nvim loads deferred plugins on `require`. Verified empirically headless: `require("telescope.builtin")` loads the deferred telescope (the post-Task-1 deferred-set run showed it unloaded at startup), so the previewer's `require("image")` loads image.nvim on demand in the GUI (`cond` is true there). The audit's original claim stands; no shim added.
+- **Minor #2 (spec listed `NvimTreeFindFile`, code uses `NvimTreeFindFileToggle`) — fixed** in the spec.
+- **Minor #3 (fresh-machine first-buffer LSP timing) — folded into the GUI checklist** above.
 
 **Result (2026-12-16):** smoke passed; startup median **25.7ms → 24.5ms** (5-run, min 23.7 / max 29.3). `nvim <directory>` exits cleanly headless with netrwPlugin disabled, but the dir buffer now opens empty instead of being hijacked by nvim-tree (whose hijack only applies once it loads) — added to the GUI checklist.

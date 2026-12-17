@@ -127,7 +127,16 @@ function open()
 	state.labels = file_labels(state.files)
 	state.quote = random_quote()
 	state.info = build_info()
-	state.git = git_parts()
+	state.git = {}
+	git_parts(function(parts)
+		if state.closed then
+			return
+		end
+		state.git = parts
+		-- Re-run refresh_boot next frame so the info line includes the git
+		-- parts, whether or not the boot stats had already rendered by now.
+		state.boot_ready = false
+	end)
 	state.buf = vim.api.nvim_create_buf(false, true)
 	vim.bo[state.buf].bufhidden = "wipe"
 	vim.bo[state.buf].filetype = "splash"
@@ -198,23 +207,26 @@ function build_info()
 	}
 end
 
-function git_parts()
-	local function git(...)
-		local cmd = { "git", ... }
-		local ok, result = pcall(function()
-			return vim.system(cmd, { text = true }):wait()
+-- Branch and dirty-file count for the info line, async so the splash never
+-- waits on git (vim.schedule for the same reason as lib.git.branch_stat).
+function git_parts(on_result)
+	vim.system({ "git", "branch", "--show-current" }, { text = true }, function(branch)
+		if branch.code ~= 0 then
+			return vim.schedule(function()
+				on_result({})
+			end)
+		end
+		local name = vim.trim(branch.stdout or "")
+		vim.system({ "git", "status", "--porcelain" }, { text = true }, function(status)
+			local changed = vim.split(status.code == 0 and status.stdout or "", "\n", { trimempty = true })
+			vim.schedule(function()
+				on_result({
+					name ~= "" and name or "detached",
+					#changed == 0 and "clean" or (#changed .. " changed"),
+				})
+			end)
 		end)
-		return ok and result.code == 0 and vim.trim(result.stdout) or nil
-	end
-	local branch = git("branch", "--show-current")
-	if not branch then
-		return {}
-	end
-	local changed = vim.split(git("status", "--porcelain") or "", "\n", { trimempty = true })
-	return {
-		branch ~= "" and branch or "detached",
-		#changed == 0 and "clean" or (#changed .. " changed"),
-	}
+	end)
 end
 
 function refresh_boot(state)

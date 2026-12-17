@@ -12,14 +12,9 @@ vim.g.maplocalleader = "\\"
 --------------------------------------------------------------------
 pcall(dofile, vim.fn.stdpath("config") .. "/local.lua")
 
---------------------------------------------------------------------
--- Editor settings
---------------------------------------------------------------------
-local opt = vim.opt
-opt.termguicolors = true
-opt.number = true
-opt.relativenumber = true
-opt.cursorline = true
+require("config.options")
+require("config.keymaps")
+
 -- vim.wo[win].number = false (CodeDiff's explorer, on layout toggle) also
 -- rewrites the global default, so every later window loses its line numbers.
 vim.api.nvim_create_autocmd("WinEnter", {
@@ -28,204 +23,8 @@ vim.api.nvim_create_autocmd("WinEnter", {
 		vim.go.relativenumber = true
 	end,
 })
-opt.tabstop = 2
-opt.shiftwidth = 2
-opt.expandtab = true
-opt.swapfile = false
-opt.undofile = true
-opt.autoread = true
-opt.mouse = "a"
--- Mouse-drag enters Visual mode (not the terminal's native selection), so
--- macOS Cmd+C has nothing to copy. Use `y` after selecting instead — this
--- routes yanks/deletes to the system clipboard so `y` acts like a copy.
-opt.clipboard = "unnamedplus"
-opt.signcolumn = "yes"
-opt.updatetime = 300
-opt.writebackup = false
-opt.title = true
-opt.titlestring = "nvim %{fnamemodify(getcwd(), ':t')}"
 
--- Files can change on disk outside nvim (e.g. Claude Code editing them
--- directly). Check on refocus, buffer switch and leaving a terminal rather
--- than nvim's own write events. (Not CursorHold: it refires on every idle
--- pause and was resetting the cursor.)
-vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "TermLeave" }, {
-	command = "checktime",
-})
-
---------------------------------------------------------------------
--- Folding
---------------------------------------------------------------------
-opt.foldmethod = "expr"
-opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-opt.foldlevelstart = 99
-opt.foldcolumn = "1"
-opt.foldtext = "v:lua.FoldText()"
-opt.fillchars:append({
-	foldopen = "\u{25BE}",
-	foldclose = "\u{25B8}",
-	foldsep = " ",
-	foldinner = " ", -- blank instead of nesting-depth digits
-})
-
--- Closed fold shows its first line with treesitter colours, then a dimmed count.
-function _G.FoldText()
-	local row = vim.v.foldstart - 1
-	local line = vim.api.nvim_buf_get_lines(0, row, row + 1, false)[1]:gsub("\t", " ")
-	local chunks = {}
-	for col = 0, #line - 1 do
-		local captures = vim.treesitter.get_captures_at_pos(0, row, col)
-		local highlight = #captures > 0 and "@" .. captures[#captures].capture or "Normal"
-		local char = line:sub(col + 1, col + 1)
-		local previous = chunks[#chunks]
-		if previous and previous[2] == highlight then
-			previous[1] = previous[1] .. char
-		else
-			table.insert(chunks, { char, highlight })
-		end
-	end
-	local hiddenLines = vim.v.foldend - vim.v.foldstart + 1
-	table.insert(chunks, { ("  \u{F0042} %d lines"):format(hiddenLines), "Comment" })
-	return chunks
-end
-
---------------------------------------------------------------------
--- Editing keymaps
---------------------------------------------------------------------
 local map = vim.keymap.set
-
--- Window navigation with hjkl
-map("n", "<C-h>", "<C-w>h")
-map("n", "<C-j>", "<C-w>j")
-map("n", "<C-k>", "<C-w>k")
-map("n", "<C-l>", "<C-w>l")
-
--- Keep cursor centered
-map("n", "n", "nzzzv")
-map("n", "N", "Nzzzv")
-map("n", "J", "mzJ`z")
-
--- Undo break points
-map("i", ",", ",<c-g>u")
-map("i", ".", ".<c-g>u")
-map("i", "!", "!<c-g>u")
-map("i", "?", "?<c-g>u")
-
--- Move text (visual/insert/normal)
-map("v", "J", ":m '>+1<CR>gv=gv", { silent = true })
-map("v", "K", ":m '<-2<CR>gv=gv", { silent = true })
-map("i", "<C-k>", "<esc>:m .-2<CR>==", { silent = true })
-map("i", "<C-j>", "<esc>:m .+1<CR>==", { silent = true })
-map("n", "<leader>j", ":m .+1<CR>==", { silent = true })
-map("n", "<leader>k", ":m .-2<CR>==", { silent = true })
-
-map("n", "<leader>pr", function()
-	vim.system({ "gh", "pr", "view", "--web" }, { text = true }, function(result)
-		if result.code ~= 0 then
-			vim.schedule(function()
-				vim.notify(vim.trim(result.stderr), vim.log.levels.WARN)
-			end)
-		end
-	end)
-end, { desc = "Open branch PR on GitHub" })
-
--- Single <Esc> must reach TUIs in the terminal (Claude Code, fzf), so leaving
--- terminal mode needs a double tap.
-map("t", "<Esc><Esc>", [[<C-\><C-n>]])
-
-local tab_snapshot, closed_tabs = {}, {}
-
--- TabClosed fires after the tab is gone, so the closed tab's file has to come
--- from a snapshot taken while it still existed.
-local function snapshot_tabs()
-	tab_snapshot = {}
-	for i, tab in ipairs(vim.api.nvim_list_tabpages()) do
-		local buf = vim.api.nvim_win_get_buf(vim.api.nvim_tabpage_get_win(tab))
-		tab_snapshot[i] = vim.api.nvim_buf_get_name(buf)
-	end
-end
-
-vim.api.nvim_create_autocmd({ "BufEnter", "TabEnter", "TabNew" }, { callback = snapshot_tabs })
-vim.api.nvim_create_autocmd("TabClosed", {
-	callback = function(ev)
-		local path = tab_snapshot[tonumber(ev.file)]
-		if path and path ~= "" then
-			table.insert(closed_tabs, path)
-		end
-		snapshot_tabs()
-	end,
-})
-
-local function reopen_closed_tab()
-	local path = table.remove(closed_tabs)
-	if not path then
-		return vim.notify("No closed tab to reopen")
-	end
-	vim.cmd.tabnew(vim.fn.fnameescape(path))
-end
-
-map("n", "<leader>t", "<cmd>tabnew<CR>", { desc = "new tab" })
-map("n", "<leader>T", reopen_closed_tab, { desc = "reopen closed tab" })
-map("n", "<leader>q", "<cmd>q<CR>", { desc = "close window/tab" })
-map("n", [[<C-\>]], "<cmd>tab terminal<CR><cmd>startinsert<CR>", { desc = "terminal in new tab" })
-
-for n = 1, 9 do
-	map("n", "<leader>" .. n, n .. "gt", { desc = "go to tab " .. n })
-end
-
-local function yank_reference(first, last)
-	local ref = vim.fn.expand("%:.") .. ":" .. first
-	if last ~= first then
-		ref = ref .. "-" .. last
-	end
-	vim.fn.setreg("+", ref)
-	vim.notify("Yanked " .. ref)
-end
-
-map("n", "<leader>yr", function()
-	local line = vim.fn.line(".")
-	yank_reference(line, line)
-end, { desc = "yank path:line reference" })
-
-map("x", "<leader>yr", function()
-	local a, b = vim.fn.line("v"), vim.fn.line(".")
-	vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
-	yank_reference(math.min(a, b), math.max(a, b))
-end, { desc = "yank path:start-end reference" })
-
--- Toggle mouse (click/scroll vs terminal select)
-local function toggle_mouse()
-	if vim.o.mouse == "" then
-		vim.o.mouse = "a"
-		print("mouse on")
-	else
-		vim.o.mouse = ""
-		print("mouse off")
-	end
-end
-map("n", "mm", toggle_mouse)
-
--- Mouse wheel bypasses 'scrollbind' (only keyboard scroll commands trigger
--- it), so diff/scrollbound windows (e.g. diffview) drift apart when
--- scrolling with the wheel. Route the wheel through <C-e>/<C-y>, which do
--- respect scrollbind, 1 line per notch. Run in the window under the pointer
--- (not the focused one) to match the default wheel behaviour.
-local function wheel_scroll(key)
-	return function()
-		local winid = vim.fn.getmousepos().winid
-		if winid == 0 or not vim.api.nvim_win_is_valid(winid) then
-			winid = vim.api.nvim_get_current_win()
-		end
-		vim.api.nvim_win_call(winid, function()
-			vim.cmd("normal! " .. vim.keycode(key))
-		end)
-	end
-end
-map("n", "<ScrollWheelUp>", wheel_scroll("<C-y>"))
-map("n", "<ScrollWheelDown>", wheel_scroll("<C-e>"))
-
--- Default is hor:6, which is far too fast for trackpad horizontal scrolling.
-opt.mousescroll = "ver:1,hor:1"
 
 -- Command-line spinner shown while waiting on the LLM. Returns a closer.
 local function start_spinner(text)
@@ -287,33 +86,11 @@ vim.api.nvim_create_user_command("GenCommit", copilot_commit, {
 	desc = "Copilot: generate + confirm commit",
 })
 
--- The repo's default branch: origin/HEAD, falling back to origin/main /
--- origin/master. Returns nil (after notifying) when none resolves.
-local function default_branch()
-	local base = vim.fn
-		.system("git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null")
-		:gsub("%s+", "")
-		:gsub("^origin/", "")
-	if base == "" then
-		for _, b in ipairs({ "main", "master" }) do
-			if vim.fn.system("git rev-parse --quiet --verify origin/" .. b .. " 2>/dev/null") ~= "" then
-				base = b
-				break
-			end
-		end
-	end
-	if base == "" then
-		vim.notify("default_branch: no origin/HEAD or origin/{main,master}", vim.log.levels.ERROR)
-		return nil
-	end
-	return base
-end
-
 -- Everything the branch changes, committed or not: merge-base with the origin
 -- default branch vs the working tree. Ending at the working tree keeps the
 -- real file buffer in the diff, so LSP and edits work while reviewing.
 local function codediff_vs_base()
-	local base = default_branch()
+	local base = require("config.git").default_branch()
 	if base then
 		vim.cmd("CodeDiff origin/" .. base .. "...")
 	end
@@ -569,26 +346,6 @@ require("lazy").setup({
 			local branch_stat = { files = "", added = "", removed = "" }
 			local stat_running = false
 			local last_stat_run = 0
-			-- origin/HEAD resolves to origin/main or origin/master per repo; the
-			-- merge-base keeps commits that landed on main after branching out of the count.
-			local stat_script = [[
-				base=$(git symbolic-ref -q --short refs/remotes/origin/HEAD || echo origin/main)
-				mb=$(git merge-base "$base" HEAD 2>/dev/null) || exit 0
-				git diff --shortstat "$mb"
-			]]
-			-- Resolved here because vimscript functions can't run in the vim.system callback.
-			local file_icon = vim.fn.nr2char(0xf15b)
-			local function parse_stat(out)
-				local files = out:match("(%d+) files? changed")
-				if not files then
-					return { files = "", added = "", removed = "" }
-				end
-				return {
-					files = file_icon .. " " .. files,
-					added = "+" .. (out:match("(%d+) insertion") or "0"),
-					removed = "-" .. (out:match("(%d+) deletion") or "0"),
-				}
-			end
 			local function refresh_branch_stat()
 				-- Throttled so rapid buffer switching doesn't spawn a git process each time.
 				if stat_running or vim.uv.now() - last_stat_run < 2000 then
@@ -596,15 +353,12 @@ require("lazy").setup({
 				end
 				stat_running = true
 				last_stat_run = vim.uv.now()
-				vim.system({ "sh", "-c", stat_script }, { cwd = vim.fn.getcwd(), text = true }, function(res)
+				require("config.git").branch_stat(vim.fn.getcwd(), function(stat)
 					stat_running = false
-					local stat = parse_stat(res.stdout or "")
-					vim.schedule(function()
-						if not vim.deep_equal(stat, branch_stat) then
-							branch_stat = stat
-							require("lualine").refresh()
-						end
-					end)
+					if not vim.deep_equal(stat, branch_stat) then
+						branch_stat = stat
+						require("lualine").refresh()
+					end
 				end)
 			end
 			vim.api.nvim_create_autocmd(

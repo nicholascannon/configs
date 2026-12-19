@@ -1,17 +1,49 @@
+-- Commit the staged changes with `message` via `git commit -F -`.
+local function commit_with(message)
+	vim.system({ "git", "commit", "-F", "-" }, { stdin = message }, function(res)
+		vim.schedule(function()
+			if res.code == 0 then
+				vim.notify("Committed", vim.log.levels.INFO)
+			else
+				vim.notify("git commit failed: " .. res.stderr, vim.log.levels.ERROR)
+			end
+		end)
+	end)
+end
+
 -- Generate a commit message from the staged diff (Copilot's "Commit" prompt)
--- and, after a manual confirm, commit with it. Requires staged changes.
+-- and, after a manual review, commit with it. Requires staged changes.
 local function copilot_commit()
 	local close_spinner = require("lib.spinner").start("Generating commit message...")
+
+	-- CopilotChat swallows ask() errors when headless (they only land in
+	-- :messages), so the callback may never fire. The watchdog makes that
+	-- visible instead of leaving the spinner running forever.
+	local watchdog = vim.uv.new_timer()
+	watchdog:start(
+		90 * 1000,
+		0,
+		vim.schedule_wrap(function()
+			close_spinner()
+			vim.notify(
+				"copilot_commit: generation failed or timed out — check :messages",
+				vim.log.levels.ERROR
+			)
+		end)
+	)
+
 	local prompt = require("CopilotChat.config.prompts").Commit
 	require("CopilotChat").ask(
 		prompt.prompt,
 		vim.tbl_extend("force", prompt, {
 			headless = true,
-			-- Fixed to a fast/cheap model regardless of whatever the interactive
-			-- chat is set to — see `:CopilotChatModels` for the full name list.
-			model = "gemini-3.8-flash",
+			-- 'auto' never goes stale, unlike pinned model names that break with
+			-- an invisible "Model not found" when Copilot renames them.
+			model = "auto",
 			callback = function(response)
 				vim.schedule(function()
+					watchdog:stop()
+					watchdog:close()
 					close_spinner()
 					local content = response.content
 					local message = vim.trim(content:match("```gitcommit\n(.-)\n```") or content)
@@ -22,24 +54,15 @@ local function copilot_commit()
 						)
 						return
 					end
+					-- confirm renders the full multi-line message in the dialog itself,
+					-- which is all the review this flow needs.
 					if
 						vim.fn.confirm("Commit with this message?\n\n" .. message, "&Yes\n&No", 2)
 						~= 1
 					then
 						return
 					end
-					vim.system({ "git", "commit", "-F", "-" }, { stdin = message }, function(res)
-						vim.schedule(function()
-							if res.code == 0 then
-								vim.notify("Committed")
-							else
-								vim.notify(
-									"git commit failed: " .. res.stderr,
-									vim.log.levels.ERROR
-								)
-							end
-						end)
-					end)
+					commit_with(message)
 				end)
 			end,
 		})

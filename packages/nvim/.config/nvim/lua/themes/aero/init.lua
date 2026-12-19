@@ -186,6 +186,14 @@ function M.load()
 	-- markers, too dark to read here). Use the same muted gray as StatusLineNC.
 	hl(0, "GitSignsCurrentLineBlame", { fg = c.fg_muted })
 
+	-- Snacks indent guides. Base guides default to NonText (fg_disabled, too
+	-- faint) and the scope line to Special (green). Guides use the muted
+	-- line-number gray; the scope line uses the brighter active line-number gray
+	-- so it stays visible against the guides. Animation is disabled in
+	-- plugins/snacks.lua.
+	hl(0, "SnacksIndent", { fg = c.line_nr })
+	hl(0, "SnacksIndentScope", { fg = c.line_nr_active })
+
 	-- mini.map
 	hl(0, "MiniMapNormal", { fg = c.line_nr, bg = c.bg })
 	hl(0, "MiniMapSymbolView", { fg = c.comment, bg = c.bg })

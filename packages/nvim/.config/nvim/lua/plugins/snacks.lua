@@ -77,7 +77,12 @@ return {
 		},
 		opts = {
 			notifier = {},
-			indent = {},
+			indent = {
+				-- Scope highlighting animates by default (nvim >= 0.10); the pulsing
+				-- line is distracting, so pin it static. Color lives in the theme as
+				-- SnacksIndent/SnacksIndentScope.
+				animate = { enabled = false },
+			},
 			input = {},
 			bigfile = {},
 			quickfile = {},

@@ -20,7 +20,7 @@ BREW_PACKAGES=(
   uv              # provides uvx, which launches the aws-core plugin's MCP server
   ripgrep
   jq
-  imagemagick     # image.nvim converts/scales images with the magick CLI
+  imagemagick     # snacks.image converts/scales images with the magick CLI
   gh
   fnm             # node version manager, initialised in .zshrc
   tfswitch        # downloads and switches terraform versions on demand

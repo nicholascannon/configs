@@ -316,7 +316,7 @@ function dismiss(state)
 end
 
 -- Idempotent: runs from key actions and from BufWipeout (e.g. a file opened
--- from telescope while the splash is showing).
+-- from the picker while the splash is showing).
 function close(state)
 	if state.closed then
 		return

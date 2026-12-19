@@ -85,7 +85,7 @@ return {
 			-- CodeDiff has no binary-file handling. vim.fn.readfile() encodes NUL
 			-- bytes as "\n", and nvim_buf_set_lines rejects lines containing "\n",
 			-- so diffing an image throws. Replace any binary side with a one-line
-			-- placeholder so no raw bytes are drawn over image.nvim's render.
+			-- placeholder so no raw bytes are drawn over the image render.
 			local inputs = require("codediff.ui.refresh.inputs")
 			local read_inputs = inputs.read
 			inputs.read = function(session, event, previous, done)

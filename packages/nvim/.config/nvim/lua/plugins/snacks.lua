@@ -1,6 +1,8 @@
--- snacks.nvim: fuzzy picker + image viewer (kitty graphics protocol). Module
--- policy: only `picker` and `image` are opted into — snacks enables a module
--- only when it appears in opts, so unlisted modules stay off.
+-- snacks.nvim: fuzzy picker, image viewer (kitty graphics protocol), notifier,
+-- indent guides + scope highlighting, word-reference highlighting, floating
+-- input, bigfile/quickfile perf guards and gitbrowse. Module policy: only
+-- modules listed in opts are enabled — snacks enables a module only when it
+-- appears in opts, so unlisted modules stay off.
 return {
 	{
 		"folke/snacks.nvim",
@@ -48,8 +50,39 @@ return {
 				silent = true,
 				desc = "Live grep",
 			},
+			{
+				"]]",
+				function()
+					Snacks.words.jump(vim.v.count1)
+				end,
+				silent = true,
+				desc = "Next reference of word under cursor",
+			},
+			{
+				"[[",
+				function()
+					Snacks.words.jump(-vim.v.count1)
+				end,
+				silent = true,
+				desc = "Previous reference of word under cursor",
+			},
+			{
+				"<leader>b",
+				function()
+					Snacks.gitbrowse()
+				end,
+				silent = true,
+				desc = "Open file/line in browser",
+			},
 		},
 		opts = {
+			notifier = {},
+			indent = {},
+			input = {},
+			bigfile = {},
+			quickfile = {},
+			words = {},
+			gitbrowse = {},
 			picker = {
 				-- Matches the old telescope layout: list + input left, preview right.
 				layout = { preset = "telescope" },

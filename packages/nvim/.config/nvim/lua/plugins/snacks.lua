@@ -29,8 +29,9 @@ return {
 				"<C-p>",
 				function()
 					Snacks.picker.files({
-						cmd = "rg", -- a broken fd shim earlier in PATH fails to spawn;
-						-- rg is also the parity target
+						-- rg is pinned: a broken fd shim earlier in PATH fails to spawn, and
+						-- rg is the parity target anyway
+						cmd = "rg",
 						hidden = true,
 						ignored = false,
 						exclude = { ".git" },
@@ -59,5 +60,22 @@ return {
 				doc = { enabled = false }, -- markview keeps sole ownership of markdown
 			},
 		},
+		config = function(_, opts)
+			require("snacks").setup(opts)
+			-- Upstream bug (snacks#2605, closed by stale-bot): in reverse lists
+			-- (the telescope preset) row2idx is not the inverse of idx2row once the
+			-- list is scrolled (top > 1) — it returns height-row-top+2 instead of
+			-- height-row+top, so mouse clicks select items offset by the scroll.
+			-- Remove this patch when the fix lands upstream.
+			local list = require("snacks.picker.core.list")
+			assert(type(list.row2idx) == "function", "snacks row2idx moved; drop this patch")
+			function list:row2idx(row)
+				local ret = row + self.top - 1
+				if not self.reverse then
+					return ret
+				end
+				return self.state.height - row + self.top
+			end
+		end,
 	},
 }

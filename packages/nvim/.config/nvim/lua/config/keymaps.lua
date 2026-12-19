@@ -104,18 +104,6 @@ map("x", "<leader>yr", function()
 	yank_reference(math.min(a, b), math.max(a, b))
 end, { desc = "yank path:start-end reference" })
 
--- Toggle mouse (click/scroll vs terminal select)
-local function toggle_mouse()
-	if vim.o.mouse == "" then
-		vim.o.mouse = "a"
-		vim.notify("mouse on")
-	else
-		vim.o.mouse = ""
-		vim.notify("mouse off")
-	end
-end
-map("n", "mm", toggle_mouse)
-
 -- Mouse wheel bypasses 'scrollbind' (only keyboard scroll commands trigger
 -- it), so diff/scrollbound windows (e.g. diffview) drift apart when
 -- scrolling with the wheel. Route the wheel through <C-e>/<C-y>, which do

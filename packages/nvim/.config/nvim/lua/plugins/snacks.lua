@@ -4,6 +4,16 @@
 return {
 	{
 		"folke/snacks.nvim",
+		-- Rex answers terminal-identification queries (CSI >q) as "rex", so
+		-- snacks.image can never auto-detect Ghostty behind it and falls back to
+		-- "terminal does not support the kitty graphics protocol". The old
+		-- image.nvim config forced backend = "kitty" for the same reason.
+		-- SNACKS_GHOSTTY is snacks' documented detection override; the actual
+		-- terminal is always Ghostty (native or behind rex), which supports the
+		-- kitty protocol with unicode placeholders.
+		init = function()
+			vim.fn.setenv("SNACKS_GHOSTTY", "1")
+		end,
 		-- Headless runs (the smoke test) have no terminal for the image module
 		-- to query, which errors. Nothing here is exercisable headless anyway.
 		cond = function()

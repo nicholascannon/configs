@@ -150,7 +150,7 @@ return {
 		-- blink.cmp registers its completion capabilities via vim.lsp.config("*").
 		opts = {
 			ensure_installed = {
-				"ts_ls",
+				"vtsls",
 				"lua_ls",
 				"bashls",
 				"eslint",

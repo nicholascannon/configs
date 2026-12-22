@@ -1,9 +1,0 @@
-{
-  "inlineToolDisplay": "rich",
-  "mainWindowRenderer": {
-    "horizontalSpacing": 0,
-    "compactResultMaxLines": 1
-  },
-  "fleetView": true,
-  "asyncWidget": false
-}

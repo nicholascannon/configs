@@ -2,6 +2,8 @@
 return {
 	{
 		"nvim-tree/nvim-tree.lua",
+		-- Register directory handling before the startup buffer is entered.
+		lazy = vim.fn.isdirectory(vim.fn.argv(0)) == 0,
 		cmd = { "NvimTreeToggle", "NvimTreeOpen", "NvimTreeFocus", "NvimTreeFindFileToggle" },
 		keys = { { "<C-n>", "<cmd>NvimTreeToggle<CR>", silent = true, desc = "Toggle file tree" } },
 		dependencies = { "nvim-tree/nvim-web-devicons" },

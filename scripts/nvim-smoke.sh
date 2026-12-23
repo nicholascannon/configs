@@ -16,12 +16,26 @@ set -euo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NVIM_CONFIG="$REPO_DIR/packages/nvim/.config/nvim"
 
-output="$(mktemp)"
-trap 'rm -f "$output"' EXIT
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
+output="$scratch/output"
 
 if ! nvim --headless -u "$NVIM_CONFIG/init.lua" "+Lazy! restore" +qa >"$output" 2>&1; then
   cat "$output"
   echo "nvim smoke test: headless boot crashed" >&2
+  exit 1
+fi
+
+mkdir "$scratch/project"
+if ! (
+  cd "$scratch"
+  EXPECTED_TREE_ROOT="$(pwd -P)/project" nvim --headless -i NONE -u "$NVIM_CONFIG/init.lua" project \
+    -c 'execute "normal \<C-n>"' \
+    -c 'lua local root = require("nvim-tree.core").get_cwd(); if root ~= vim.env.EXPECTED_TREE_ROOT then print("Expected the tree to use the directory argument, got " .. tostring(root)); vim.cmd.cquit() end' \
+    +qa
+) >>"$output" 2>&1; then
+  cat "$output"
+  echo "nvim smoke test: directory launch failed" >&2
   exit 1
 fi
 

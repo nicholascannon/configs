@@ -64,9 +64,10 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 
 **omp config drift:** omp reads its config from `~/.omp/agent/config.yml`, which lives inside its runtime dir next to the session databases. The drift repair above covers it. Everything else under `~/.omp/` — `agent.db*`, `sessions/`, `logs/`, `natives/`, `run/`, `cache/`, `plugins/` (installed plugin content and registries), `marketplaces.json`, `terminal-sessions/` — is machine-local runtime state and must never be stowed. omp also discovers rules, skills, and commands from `.claude/` (toggle user scope with `skills.enableClaudeUser` / `commands.enableClaudeUser` in `~/.omp/agent/config.yml`), so the `claude` package feeds it too.
 
-**omp shared context, skills, and MCP:**
+**Global instructions:** `packages/omp/.omp/agent/AGENTS.md` links to `packages/claude/.claude/CLAUDE.md`. `packages/pi/.pi/agent/AGENTS.md` is a separately maintained superset of the Claude instructions. When editing either file, decide which changes apply to both and make those changes in both files in the same patch. Keep Pi-specific guidance in Pi only. During review, check that shared rules still agree.
 
-- `packages/omp/.omp/agent/AGENTS.md` is a symlink to `packages/claude/.claude/CLAUDE.md`, as in the `pi` package, so one tracked file feeds Claude Code, pi and omp.
+**omp skills and MCP:**
+
 - `packages/omp/.omp/agent/mcp.json` owns omp's user MCP servers (context7). It omits pi's github server because omp has a built-in `github` tool.
 - `install.sh` installs `superpowers` and `aws-core` from `anthropics/claude-plugins-official`. omp needs its own install; it does not read Claude Code's plugins. `install.sh` also runs `omp plugin enable` every time, because a disabled plugin's skills are invisible to omp sessions.
 - Claude Code enables `superpowers` from the same marketplace in `enabledPlugins`.

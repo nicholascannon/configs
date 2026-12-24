@@ -4,7 +4,11 @@
   "defaultModel": "z-ai/glm-5.3-flash",
   "defaultThinkingLevel": "medium",
   "subagents": {
-    "defaultInheritGlobalContext": true
+    "defaultInheritGlobalContext": true,
+    "agentOverrides": {
+      "worker": { "thinking": "medium" },
+      "delegate": { "thinking": "medium" }
+    }
   },
   "_enabledModelsNote": "Quick-switch set for Ctrl+P cycling. /model still opens the full catalogue — Tab toggles scoped/all views.",
   "enabledModels": [

@@ -33,6 +33,8 @@ Run `./install.sh` after changes; Stow alone only links the templates.
 The installer merges shared settings into `~/.pi/agent/settings.json`, preserving
 local-only keys, and regenerates `~/.pi/agent/mcp.json` from the MCP template.
 Edits to the generated MCP config are overwritten on the next install.
+See [Pi setup](docs/pi.md) for the Superpowers workflow, model selection,
+local extensions and delegation checks.
 
 ## New machine setup
 

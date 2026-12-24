@@ -139,9 +139,10 @@ instructions for task sequencing and review take precedence over these defaults.
 | Task | Approach |
 | --- | --- |
 | Straightforward question, quick lookup or trivial edit | Inline |
-| Explore an unfamiliar subsystem | `scout` |
+| Run a prescribed command, collect logs or report test or plan results | `delegate` |
+| Other self-contained general-purpose task | `delegate` |
+| Explore unfamiliar code to find how something works | `scout` |
 | Investigate independent hypotheses | Parallel `scout` runs |
-| Self-contained general-purpose task | `delegate` |
 | Implement an approved plan | Superpowers workflow |
 | Substantial implementation | `worker` |
 | External documentation or research | `researcher` |
@@ -150,12 +151,18 @@ instructions for task sequencing and review take precedence over these defaults.
 
 ### Model and thinking selection
 
-For each dispatch, choose an available model on this machine and specify effort
-as `provider/model:level`. Match the choice to the task, not the parent session.
+Choose the least powerful model in `<delegation_models>` that can reliably do
+the task. If no list is supplied, use the parent model. Specify
+`provider/model:level` on every dispatch.
+
+Separate reasoning complexity from operational risk. Running a prescribed
+command and reporting results is mechanical, even in production. Keep all
+safety checks. If the target or permissions are unclear, stop and ask. Escalate
+reasoning effort for diagnosis or judgment, not for the environment alone.
 
 | Task complexity | Model capability | Thinking |
 | --- | --- | --- |
-| Targeted searches, mechanical edits | Fast | `low` |
+| Prescribed commands, targeted searches, mechanical edits | Fast | `low` |
 | Routine implementation, scoped re-review | Standard | `medium` |
 | Complex debugging, integration decisions, substantive review | Strong | `high` |
 | Architecture, final branch review | Most capable | `high` |

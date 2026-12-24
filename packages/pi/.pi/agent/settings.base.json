@@ -1,7 +1,5 @@
 {
   "theme": "aero",
-  "defaultProvider": "openrouter",
-  "defaultModel": "z-ai/glm-5.3",
   "defaultThinkingLevel": "medium",
   "subagents": {
     "defaultInheritGlobalContext": true,
@@ -10,12 +8,8 @@
       "delegate": { "thinking": "medium" }
     }
   },
-  "_enabledModelsNote": "Quick-switch set for Ctrl+P cycling. /model still opens the full catalogue — Tab toggles scoped/all views.",
   "enabledModels": [
-    "openrouter/z-ai/glm-5.3-flash",
-    "openrouter/z-ai/glm-5.3",
     "openrouter/deepseek/deepseek-v4.1-flash-1214",
-    "openrouter/deepseek/deepseek-v4-pro-0813",
     "openai-codex/gpt-6.3-astra",
     "openai-codex/gpt-6.2-sol",
     "openai-codex/gpt-6-luna"

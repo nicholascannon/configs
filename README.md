@@ -105,6 +105,16 @@ Open a new terminal after editing the file so `.zshrc` loads the exports. The
 installer reports missing variables by name, never by value. Leave both Slack
 variables unset on machines that don’t need Slack; the installer will skip it.
 
+#### Pi startup model
+
+The installer's settings merge preserves keys the template does not define, and
+the template deliberately omits `defaultModel`/`defaultProvider`. Each machine
+owns its startup model in `~/.pi/agent/settings.json`: open `/model`, pick the
+model for that machine's provider, and press `Ctrl+S` to persist it for new
+sessions. Subagents inherit the parent model; the parent picks
+`provider/model:level` per dispatch from the scoped `enabledModels` list, so
+the template carries no per-role model pins.
+
 #### AWS
 
 Set up `~/.aws/config` with your organization’s SSO settings, then run

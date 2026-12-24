@@ -1,7 +1,7 @@
 {
   "theme": "aero",
   "defaultProvider": "openrouter",
-  "defaultModel": "z-ai/glm-5.3-flash",
+  "defaultModel": "z-ai/glm-5.3",
   "defaultThinkingLevel": "medium",
   "subagents": {
     "defaultInheritGlobalContext": true,
@@ -14,8 +14,7 @@
   "enabledModels": [
     "openrouter/z-ai/glm-5.3-flash",
     "openrouter/z-ai/glm-5.3",
-    "openrouter/deepseek/deepseek-v4.1-flash-1017",
-    "openrouter/deepseek/deepseek-v4-pro-0813",
+    "openrouter/deepseek/deepseek-v4.1-flash-1214",
     "openai-codex/gpt-6.3-astra",
     "openai-codex/gpt-6.2-sol",
     "openai-codex/gpt-6-luna"

@@ -52,9 +52,17 @@
   },
   "enabledPlugins": {
     "claude-md-management@claude-plugins-official": true,
-    "superpowers@claude-plugins-official": true,
+    "superpowers@superpowers-marketplace": true,
     "typescript-lsp@claude-plugins-official": true,
     "aws-core@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "superpowers-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers-marketplace"
+      }
+    }
   },
   "outputStyle": "Concise",
   "modelSettings": {

@@ -131,39 +131,16 @@ add comments to code you are only incidentally touching.
 
 If you are a subagent, complete your assignment without delegating further.
 
-### When to delegate
-
 Respect the user's choice of native or subagent-driven execution. Superpowers
 instructions for task sequencing and review take precedence over these defaults.
 
-| Task | Approach |
-| --- | --- |
-| Straightforward question, quick lookup or trivial edit | Inline |
-| Run a prescribed command, collect logs or report test or plan results | `delegate` |
-| Other self-contained general-purpose task | `delegate` |
-| Explore unfamiliar code to find how something works | `scout` |
-| Investigate independent hypotheses | Parallel `scout` runs |
-| Implement an approved plan | Superpowers workflow |
-| Substantial implementation | `worker` |
-| External documentation or research | `researcher` |
-| Independent code review | `reviewer` |
-| Architectural decision or design critique | `oracle` |
+Use the subagent whose description matches the task; if none fits, `delegate`.
+Choose the cheapest model in `<delegation_models>` that can reliably do the
+task and name the thinking level as `provider/model:level` on every dispatch.
+If no list is supplied, use your own model. When unsure, prefer a cheaper
+model with a higher thinking level over a stronger model with a lower one.
 
-### Model and thinking selection
-
-Choose the least powerful model in `<delegation_models>` that can reliably do
-the task. If no list is supplied, use the parent model. Specify
-`provider/model:level` on every dispatch.
-
-Separate reasoning complexity from operational risk. Running a prescribed
-command and reporting results is mechanical, even in production. Keep all
-safety checks. If the target or permissions are unclear, stop and ask. Escalate
-reasoning effort for diagnosis or judgment, not for the environment alone.
-
-| Task complexity | Model capability | Thinking |
-| --- | --- | --- |
-| Prescribed commands, targeted searches, mechanical edits | Fast | `low` |
-| Routine implementation, scoped re-review | Standard | `medium` |
-| Complex debugging, integration decisions, substantive review | Strong | `high` |
-| Architecture, final branch review | Most capable | `high` |
-| Exceptionally difficult reasoning | Most capable | `xhigh` when supported |
+Separate reasoning complexity from operational risk: running a prescribed
+command and reporting results is mechanical even in production, and all safety
+checks stay. Escalate thinking for diagnosis and judgment, not for the
+environment alone.

@@ -30,10 +30,10 @@ Pi parent session
   └── pi-subagents            → launches and tracks the selected agents
 ```
 
-The parent handles quick questions and trivial edits directly. It can send
-independent investigations to parallel scouts, a prescribed command to a
-`delegate`, or a substantial implementation to a `worker`. The full decision
-tables live in [Pi's global instructions](../packages/pi/.pi/agent/AGENTS.md#pi-delegation-parent-session-only).
+The parent handles quick questions and trivial edits directly. For the rest it
+picks the subagent whose description matches the task and the cheapest scoped
+model that can do the job. The rule lives in [Pi's global
+instructions](../packages/pi/.pi/agent/AGENTS.md#pi-delegation-parent-session-only).
 
 The parent specifies `provider/model:level` at dispatch. If it omits the
 model, native children normally inherit the parent model. If it omits effort,

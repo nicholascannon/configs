@@ -10,8 +10,8 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/). E
 
 ```sh
 # Install everything: brew formulae/casks, git-cloned deps (p10k, lazy.nvim,
-# zsh plugins), stows packages, links ghostty, installs the omp superpowers
-# plugin and missing VS Code extensions. Idempotent; safe to re-run.
+# zsh plugins), stows packages, links ghostty and installs missing VS Code
+# extensions. Idempotent; safe to re-run.
 ./install.sh
 
 # Stow a single package manually
@@ -37,7 +37,6 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 | `zsh`     | `~/`                    | .zshrc (oh-my-zsh + p10k + fnm)                               |
 | `p10k`    | `~/`                    | Powerlevel10k prompt config                                   |
 | `pi`      | `~/.pi/`, `~/.pi-lens/` | Pi agent settings/themes/MCP + pi-lens config                 |
-| `omp`     | `~/.omp/`               | Oh My Pi agent config (`~/.omp/agent/config.yml`)             |
 | `rex`     | `~/.config/rex/`        | Rex `init.lua` (keybindings; app preferences live in macOS defaults, untracked) |
 | `ghostty` | (manual symlink)        | Ghostty terminal theme                                        |
 
@@ -62,20 +61,11 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 
 **No folding:** `install.sh` stows with `--no-folding`, so stow always creates real directories and links individual files. Without it, a missing target dir (e.g. `~/.pi-lens`) would be folded into a symlink to the repo, and the tool's runtime logs and caches would land in the repo.
 
-**omp config drift:** omp reads its config from `~/.omp/agent/config.yml`, which lives inside its runtime dir next to the session databases. The drift repair above covers it. Everything else under `~/.omp/` — `agent.db*`, `sessions/`, `logs/`, `natives/`, `run/`, `cache/`, `plugins/` (installed plugin content and registries), `marketplaces.json`, `terminal-sessions/` — is machine-local runtime state and must never be stowed. omp also discovers rules, skills, and commands from `.claude/` (toggle user scope with `skills.enableClaudeUser` / `commands.enableClaudeUser` in `~/.omp/agent/config.yml`), so the `claude` package feeds it too.
+**Global instructions:** `packages/pi/.pi/agent/AGENTS.md` is a separately maintained superset of the Claude instructions. When editing either file, decide which changes apply to both and make those changes in both files in the same patch. Keep Pi-specific guidance in Pi only. During review, check that shared rules still agree.
 
-**Global instructions:** `packages/omp/.omp/agent/AGENTS.md` links to `packages/claude/.claude/CLAUDE.md`. `packages/pi/.pi/agent/AGENTS.md` is a separately maintained superset of the Claude instructions. When editing either file, decide which changes apply to both and make those changes in both files in the same patch. Keep Pi-specific guidance in Pi only. During review, check that shared rules still agree.
+**Claude skills:** `packages/claude/.claude/skills/` holds hand-written skills. `skills/synced/` is gitignored — it receives work-org skills synced onto the machine and must never be committed. Pi does not scan `~/.claude/skills/` by default: `packages/pi/.pi/agent/settings.base.json` lists each custom skill dir under `skills` (currently `cleanup-merged-branches` and `discovery`), so any new hand-written skill added there must also be added to that array. Do not point pi at the whole `~/.claude/skills/` — it also holds `synced/` (work-org skills), `.trash/`, and the untracked `rex` stub, all of which pi would load recursively.
 
-**omp skills and MCP:**
-
-- `packages/omp/.omp/agent/mcp.json` owns omp's user MCP servers (context7). It omits pi's github server because omp has a built-in `github` tool.
-- `install.sh` installs `superpowers` and `aws-core` from `anthropics/claude-plugins-official`. omp needs its own install; it does not read Claude Code's plugins. `install.sh` also runs `omp plugin enable` every time, because a disabled plugin's skills are invisible to omp sessions.
-- Claude Code instead enables `superpowers` from `obra/superpowers-marketplace`, registered in `extraKnownMarketplaces`. On a fresh machine, run `/plugin install superpowers@superpowers-marketplace` once.
-- Upgrade with `omp plugin upgrade superpowers@claude-plugins-official`.
-
-**Claude skills:** `packages/claude/.claude/skills/` holds hand-written skills. `skills/synced/` is gitignored — it receives work-org skills synced onto the machine and must never be committed. Pi does not scan `~/.claude/skills/` by default: `packages/pi/.pi/agent/settings.base.json` lists each custom skill dir under `skills` (currently `cleanup-merged-branches` and `discovery`), so any new hand-written skill added there must also be added to that array. Do not point pi at the whole `~/.claude/skills/` — it also holds `synced/` (work-org skills), `.trash/`, and the untracked `rex` stub, all of which pi would load recursively. omp loads this directory because `skills.enableClaudeUser: true` (while `commands.enableClaudeUser` is `false`).
-
-**Claude plugins:** `settings.json` enables `aws-core`, whose MCP server launches via `uvx`, so `uv` is in `BREW_PACKAGES`. If it fails to connect, check `uv` first.
+**Claude plugins:** `settings.json` enables `aws-core`, whose MCP server launches via `uvx`, so `uv` is in `BREW_PACKAGES`. If it fails to connect, check `uv` first. It also enables `superpowers` from `obra/superpowers-marketplace`, registered in `extraKnownMarketplaces`; on a fresh machine, run `/plugin install superpowers@superpowers-marketplace` once.
 
 **Claude output style:** `outputStyle` is `Concise`. The `simplified-technical-english` style is kept but inactive. `/config` writes `outputStyle` to `.claude/settings.local.json`, which overrides the stowed setting; delete the key there if the style silently reverts.
 
@@ -98,7 +88,7 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
   CC stores the context7 key as a plaintext header inside untracked `~/.claude.json`; never copy
   that literal into a tracked file.
 
-**Pi and omp MCP secrets:** Keep credentials out of tracked config. Use `${VAR}`
+**Pi MCP secrets:** Keep credentials out of tracked config. Use `${VAR}`
 for runtime environment variables and `!command` where a CLI supplies credentials
 (e.g. Pi’s GitHub MCP uses `gh auth token`). Slack’s client ID is the install-time
 exception because Pi doesn’t expand that field; the client secret stays a runtime

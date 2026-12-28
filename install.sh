@@ -7,7 +7,7 @@ cd "$REPO_DIR"
 
 # Packages under packages/ that get symlinked into $HOME. ghostty lives outside
 # $HOME and is linked separately.
-STOW_PACKAGES=(claude git gnupg nvim omp p10k pi rex vscode zed zsh)
+STOW_PACKAGES=(claude git gnupg nvim p10k pi rex vscode zed zsh)
 
 # Homebrew formulae the configs depend on.
 BREW_PACKAGES=(
@@ -58,7 +58,6 @@ STEPS=(
   clone_dependencies
   link_configs
   link_ghostty_config
-  install_omp_plugins
   install_vscode_extensions
   install_git_hooks
 )
@@ -172,21 +171,6 @@ link_ghostty_config() {
   ln -sf "$REPO_DIR/packages/ghostty/config" "$dir/config"
 }
 
-install_omp_plugins() {
-  command -v omp &>/dev/null || return 0
-
-  add_omp_marketplace anthropics/claude-plugins-official
-
-  local plugin
-  for plugin in superpowers aws-core; do
-    [ -d "$HOME/.omp/plugins/node_modules/$plugin" ] \
-      || omp plugin install "$plugin@claude-plugins-official"
-    # A plugin record can sit at enabled:false (install does not guarantee the
-    # flag), and a disabled plugin's skills are invisible to omp sessions.
-    omp plugin enable "$plugin"
-  done
-}
-
 install_vscode_extensions() {
   command -v code &>/dev/null || return 0
 
@@ -201,12 +185,6 @@ install_vscode_extensions() {
 # Repo-local config (not committed), so this re-applies on every machine.
 install_git_hooks() {
   git config core.hooksPath .githooks
-}
-
-# `marketplace add` exits 1 if the marketplace is already registered.
-add_omp_marketplace() {
-  omp plugin marketplace list 2>/dev/null | grep -q "$1" \
-    || omp plugin marketplace add "$1"
 }
 
 # Stow aborts if a real file sits where it wants a symlink. Tools do this to us:

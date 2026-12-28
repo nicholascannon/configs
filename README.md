@@ -97,7 +97,7 @@ Add the following as `export NAME='value'` lines in `~/.zshrc.local`, replacing
 
 | Variable | Used by | Where to get it |
 | --- | --- | --- |
-| `CONTEXT7_API_KEY` | Context7 in Pi and Oh My Pi | Sign in at [context7.com](https://context7.com) and create an API key in the dashboard. |
+| `CONTEXT7_API_KEY` | Context7 in Pi | Sign in at [context7.com](https://context7.com) and create an API key in the dashboard. |
 | `SLACK_MCP_CLIENT_ID` | Pi Slack (optional) | In your [Slack app](#pi-slack), copy **Basic Information → App Credentials → Client ID**. |
 | `SLACK_MCP_CLIENT_SECRET` | Pi Slack (optional) | In the same app, copy **Basic Information → App Credentials → Client Secret**. |
 

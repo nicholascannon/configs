@@ -199,6 +199,137 @@ return {
 					end
 				end,
 			})
+
+			-- mini.map normally tracks the current buffer, but CodeDiff swaps the
+			-- diff buffer while focus stays in the explorer/history panel (and
+			-- history uses virtual buffers mini.map ignores). Refresh it when
+			-- CodeDiff finishes rendering or a diff tab is re-entered.
+			local lifecycle = require("codediff.ui.lifecycle")
+			local pending_minimap_refresh = {}
+			local function schedule_minimap_refresh(tabpage)
+				if pending_minimap_refresh[tabpage] then
+					return
+				end
+				pending_minimap_refresh[tabpage] = true
+				vim.schedule(function()
+					pending_minimap_refresh[tabpage] = nil
+					local minimap = package.loaded["mini.map"]
+					if
+						not minimap
+						or vim.api.nvim_get_current_tabpage() ~= tabpage
+						or not minimap.current.win_data[tabpage]
+					then
+						return
+					end
+					local session = lifecycle.get_session(tabpage)
+					if not session or session.suspended then
+						return
+					end
+					local cur = vim.api.nvim_get_current_win()
+					local win
+					if cur == session.modified_win or cur == session.original_win then
+						win = cur
+					else
+						local panel = lifecycle.get_panel_view(tabpage)
+						if not panel or cur ~= panel.winid then
+							return
+						end
+						win = session.modified_win or session.original_win
+					end
+					if not win or not vim.api.nvim_win_is_valid(win) then
+						return
+					end
+					if win == cur then
+						minimap.refresh()
+					else
+						-- mini.map's updates run on vim.schedule and read the
+						-- current buffer, so keep the diff window current across
+						-- the wait without firing autocommands.
+						vim.api.nvim_win_call(win, function()
+							minimap.refresh()
+							vim.wait(0)
+						end)
+					end
+				end)
+			end
+
+			local refresh = require("codediff.ui.refresh")
+			local ready = refresh.ready
+			refresh.ready = function(tabpage)
+				ready(tabpage)
+				schedule_minimap_refresh(tabpage)
+			end
+			local view_render = require("codediff.ui.view.render")
+			local update_render = view_render.update
+			view_render.update = function(session, ...)
+				update_render(session, ...)
+				if session and session.tabpage then
+					schedule_minimap_refresh(session.tabpage)
+				end
+			end
+			vim.api.nvim_create_autocmd({ "WinEnter", "TabEnter" }, {
+				group = group,
+				callback = function()
+					local tabpage = vim.api.nvim_get_current_tabpage()
+					if lifecycle.get_session(tabpage) then
+						schedule_minimap_refresh(tabpage)
+					end
+				end,
+			})
+			-- mini.map skips non-file buffers on view changes, so history's
+			-- virtual diff buffers never update their scrollbar without this.
+			vim.api.nvim_create_autocmd({ "CursorMoved", "WinScrolled" }, {
+				group = group,
+				callback = function()
+					local tabpage = vim.api.nvim_get_current_tabpage()
+					local session = lifecycle.get_session(tabpage)
+					if not session or session.suspended then
+						return
+					end
+					local win = vim.api.nvim_get_current_win()
+					if win ~= session.modified_win and win ~= session.original_win then
+						return
+					end
+					local buftype = vim.bo[vim.api.nvim_win_get_buf(win)].buftype
+					if buftype == "" or buftype == "help" then
+						return
+					end
+					vim.schedule(function()
+						local minimap = package.loaded["mini.map"]
+						if
+							not minimap
+							or vim.api.nvim_get_current_tabpage() ~= tabpage
+							or vim.api.nvim_get_current_win() ~= win
+							or not minimap.current.win_data[tabpage]
+						then
+							return
+						end
+						minimap.refresh(
+							{},
+							{ integrations = false, lines = false, scrollbar = true }
+						)
+					end)
+				end,
+			})
+			vim.api.nvim_create_autocmd("User", {
+				group = group,
+				pattern = "CodeDiffVirtualFileLoaded",
+				callback = function(args)
+					local buf = args.data.buf
+					-- One extra tick lets CodeDiff's render listener run before
+					-- the minimap reads the buffer.
+					vim.schedule(function()
+						local tabpage = vim.api.nvim_get_current_tabpage()
+						local session = lifecycle.get_session(tabpage)
+						if
+							session
+							and (buf == session.original_bufnr or buf == session.modified_bufnr)
+						then
+							schedule_minimap_refresh(tabpage)
+						end
+					end)
+				end,
+			})
 		end,
 	},
 
@@ -211,28 +342,13 @@ return {
 			vim.api.nvim_create_autocmd("User", {
 				group = group,
 				pattern = "CodeDiffOpen",
-				callback = function()
+				callback = function(args)
+					local tabpage = args.data.tabpage
 					vim.schedule(function()
-						require("mini.map").open()
-					end)
-				end,
-			})
-			-- CodeDiff paints its extmarks after these events fire.
-			vim.api.nvim_create_autocmd("User", {
-				group = group,
-				pattern = { "CodeDiffOpen", "CodeDiffFileSelect" },
-				callback = function()
-					vim.defer_fn(function()
-						local minimap = package.loaded["mini.map"]
-						if
-							minimap and minimap.current.win_data[vim.api.nvim_get_current_tabpage()]
-						then
-							minimap.refresh(
-								{},
-								{ integrations = true, lines = false, scrollbar = false }
-							)
+						if vim.api.nvim_get_current_tabpage() == tabpage then
+							require("mini.map").open()
 						end
-					end, 100)
+					end)
 				end,
 			})
 		end,

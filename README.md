@@ -55,7 +55,7 @@ RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL \
   https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
 ```
 
-Install the apps you use, such as Ghostty, VS Code and Claude Code.
+Install the apps you use, such as Ghostty, VS Code, Claude Code and Codex CLI.
 `install.sh` only configures them. For VS Code extensions, also run
 "Shell Command: Install 'code' command in PATH" from its command palette.
 
@@ -142,6 +142,28 @@ ignore the sign-in notice.
    pi mcp login slack
    pi mcp list
    ```
+
+#### Codex CLI
+
+Install the Codex CLI before running `./install.sh`. The installer merges
+[config.base.toml](packages/codex/.codex/config.base.toml) into
+`~/.codex/config.toml` and runs `codex plugin marketplace upgrade`. This
+refreshes all configured Git marketplaces and installs Superpowers from
+obra, AWS Core from AWS and Context7 from Upstash. If you installed the CLI
+later, run the marketplace command once.
+
+Run `codex login` and use `codex mcp login context7` to authorize Context7.
+For AWS account access, follow [AWS setup](#aws). Check the result with
+`codex plugin list` and `codex mcp list`. If Rex is on your PATH,
+the installer adds its Codex skill and session hook. Review the hook with
+`/hooks` on first use.
+
+Codex shares Claude’s global instructions and reads the custom skills in
+[`~/.agents/skills/`](packages/agents/.agents/skills/) directly. The template
+sets Vim mode, the status line, concise replies, medium reasoning and Neovim.
+Rerun `./install.sh` after editing it. Stow alone only links the template.
+Your model, trust decisions and desktop settings stay local. Removing a key
+from the template leaves its last value in the live config.
 
 #### Claude Code
 

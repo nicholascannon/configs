@@ -1,0 +1,33 @@
+model_reasoning_effort = "medium"
+model_verbosity = "low"
+
+[tui]
+vim_mode_default = true
+status_line = [
+  "used-tokens", "context-used", "model-with-reasoning",
+  "current-dir", "git-branch", "five-hour-limit", "weekly-limit",
+]
+
+[shell_environment_policy.set]
+EDITOR = "nvim"
+
+[marketplaces.superpowers-dev]
+source_type = "git"
+source = "https://github.com/obra/superpowers.git"
+
+[marketplaces.agent-toolkit-for-aws]
+source_type = "git"
+source = "https://github.com/aws/agent-toolkit-for-aws.git"
+
+[marketplaces.context7-marketplace]
+source_type = "git"
+source = "https://github.com/upstash/context7.git"
+
+[plugins."superpowers@superpowers-dev"]
+enabled = true
+
+[plugins."aws-core@agent-toolkit-for-aws"]
+enabled = true
+
+[plugins."context7@context7-marketplace"]
+enabled = true

@@ -28,9 +28,8 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 
 | Package   | Target                  | What it configures                                            |
 | --------- | ----------------------- | ------------------------------------------------------------- |
-| `agents`  | `~/.agents/skills/`      | Shared hand-written skills for Codex, Claude Code and Pi |
+| `agents`  | `~/.agents/skills/`      | Shared hand-written skills for Claude Code and Pi |
 | `claude`  | `~/.claude/`            | Claude Code settings, global CLAUDE.md, statusline, output styles, skills |
-| `codex`   | `~/.codex/`             | Codex preferences, global instructions and plugin marketplaces |
 | `git`     | `~/.config/git/`        | Shared git settings + global ignore (identity/signing stay in untracked `~/.gitconfig`) |
 | `gnupg`   | `~/.gnupg/`             | gpg-agent.conf (pinentry-mac, long passphrase cache)          |
 | `nvim`    | `~/.config/nvim/`       | Neovim (native LSP, Treesitter, lazy.nvim)                    |
@@ -41,8 +40,6 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 | `pi`      | `~/.pi/`, `~/.pi-lens/` | Pi agent settings/themes/MCP + pi-lens config                 |
 | `rex`     | `~/.config/rex/`        | Rex `init.lua` (keybindings; app preferences live in macOS defaults, untracked) |
 | `ghostty` | (manual symlink)        | Ghostty terminal theme                                        |
-
-**Codex configuration:** Edit `packages/codex/.codex/config.base.toml` and run `./install.sh`. The installer merges shared keys into the local `~/.codex/config.toml` with tomlkit. Keep the live config, credentials, plugin paths, model selection and trust decisions outside the repo. Codex's global `AGENTS.md` links to Claude's `CLAUDE.md`. Declare Git marketplaces and plugins in the template. The installer runs `codex plugin marketplace upgrade` to install or refresh Superpowers, AWS Core and Context7. The plugins provide the AWS and Context7 MCP servers.
 
 **Pi configuration:** Edit `settings.base.json` or `mcp.base.json` under `packages/pi/.pi/agent/`, then run `./install.sh`. Stow links only the templates. The installer merges shared settings into `~/.pi/agent/settings.json`, preserving local state, and regenerates `~/.pi/agent/mcp.json`. Edit the templates, not the live files. Never stow or commit the live files or `~/.pi/agent/mcp-auth.json`. `defaultModel`/`defaultProvider` are deliberately not in the template — they are machine-local in the live settings (set with `/model` then `Ctrl+S`), so one template serves machines on different providers. Subagents inherit the parent model; the parent picks `provider/model:level` per dispatch from the provider's scoped `enabledModels`, so the template carries no per-role model pins.
 
@@ -61,13 +58,13 @@ ln -sf $(pwd)/packages/ghostty/config "$HOME/Library/Application Support/com.mit
 
 **Scripts:** `scripts/` holds standalone helpers that `install.sh` does not call. `bake-bust.py <model.glb> [out.bin]` bakes the mesh the nvim splash rasterizes (stdlib only).
 
-**Stow symlink drift:** external tools (e.g. aicodemetricsd rewriting `~/.claude/settings.json`) atomically replace symlinks with real files, which makes stow fail. `install.sh` runs `remove_drifted_targets` before restowing: for every file or symlink under `packages/<pkg>/`, it deletes whatever sits at the matching `$HOME` path unless it is the repo file. The drift pass only checks matching paths; separate installer steps deliberately update Codex’s live config and Pi’s live settings and MCP files.
+**Stow symlink drift:** external tools (e.g. aicodemetricsd rewriting `~/.claude/settings.json`) atomically replace symlinks with real files, which makes stow fail. `install.sh` runs `remove_drifted_targets` before restowing: for every file or symlink under `packages/<pkg>/`, it deletes whatever sits at the matching `$HOME` path unless it is the repo file. The drift pass only checks matching paths; separate installer steps deliberately update Pi’s live settings and MCP files.
 
 **No folding:** `install.sh` stows with `--no-folding`, so stow always creates real directories and links individual files. Without it, a missing target dir (e.g. `~/.pi-lens`) would be folded into a symlink to the repo, and the tool's runtime logs and caches would land in the repo.
 
 **Global instructions:** `packages/pi/.pi/agent/AGENTS.md` is a separately maintained superset of the Claude instructions. When editing either file, decide which changes apply to both and make those changes in both files in the same patch. Keep Pi-specific guidance in Pi only. During review, check that shared rules still agree.
 
-**Shared skills:** Keep hand-written skills in `packages/agents/.agents/skills/`. Codex and Pi discover them directly. Add relative symlinks for each skill file under `packages/claude/.claude/skills/<name>/`. Keep Claude’s `skills/synced/` gitignored and machine-local. Never commit synced work skills or expose the whole Claude skills directory to Pi or Codex.
+**Shared skills:** Keep hand-written skills in `packages/agents/.agents/skills/`. Pi discovers them directly. Add relative symlinks for each skill file under `packages/claude/.claude/skills/<name>/`. Keep Claude’s `skills/synced/` gitignored and machine-local. Never commit synced work skills or expose the whole Claude skills directory to Pi.
 
 **Claude plugins:** `settings.json` enables `aws-core`, whose MCP server launches via `uvx`, so `uv` is in `BREW_PACKAGES`. If it fails to connect, check `uv` first. It also enables `superpowers` from `obra/superpowers-marketplace`, registered in `extraKnownMarketplaces`; on a fresh machine, run `/plugin install superpowers@superpowers-marketplace` once.
 

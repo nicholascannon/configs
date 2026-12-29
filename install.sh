@@ -7,7 +7,7 @@ cd "$REPO_DIR"
 
 # Packages under packages/ that get symlinked into $HOME. ghostty lives outside
 # $HOME and is linked separately.
-STOW_PACKAGES=(agents claude codex git gnupg nvim p10k pi rex vscode zed zsh)
+STOW_PACKAGES=(agents claude git gnupg nvim p10k pi rex vscode zed zsh)
 
 # Homebrew formulae the configs depend on.
 BREW_PACKAGES=(
@@ -17,7 +17,7 @@ BREW_PACKAGES=(
   fzf
   zoxide
   tree-sitter-cli # nvim-treesitter's main branch compiles parsers with it
-  uv              # Codex config merge and aws-core's MCP server
+  uv              # aws-core's MCP server
   ripgrep
   jq
   imagemagick     # snacks.image converts/scales images with the magick CLI
@@ -57,7 +57,6 @@ STEPS=(
   install_brew_packages
   clone_dependencies
   link_configs
-  setup_codex
   link_ghostty_config
   install_vscode_extensions
   install_git_hooks
@@ -111,52 +110,8 @@ link_configs() {
   # so tools writing runtime state next to a config (logs, caches) don't write
   # into this repo.
   stow --no-folding --dir=packages --target="$HOME" --restow "${STOW_PACKAGES[@]}"
-  merge_codex_config
   merge_pi_settings
   render_pi_mcp
-}
-
-merge_codex_config() {
-  # Codex rewrites config.toml with project trust, plugin paths and other local state.
-  uv run --no-project --with tomlkit==0.13.3 python - "$HOME/.codex" <<'PYTHON'
-import sys
-from pathlib import Path
-from tempfile import NamedTemporaryFile
-
-import tomlkit
-
-
-def merge(target, defaults):
-    for key, value in defaults.items():
-        if isinstance(value, tomlkit.items.Table) and key in target:
-            merge(target[key], value)
-        else:
-            target[key] = value
-
-
-directory = Path(sys.argv[1])
-config = directory / "config.toml"
-original = config.read_text() if config.exists() else ""
-settings = tomlkit.parse(original)
-merge(settings, tomlkit.parse((directory / "config.base.toml").read_text()))
-updated = tomlkit.dumps(settings)
-if updated != original:
-    tomlkit.parse(updated)
-    with NamedTemporaryFile("w", dir=directory, delete=False) as tmp:
-        tmp.write(updated)
-    Path(tmp.name).replace(config)
-PYTHON
-}
-
-setup_codex() {
-  if ! command -v codex &>/dev/null; then
-    echo "Codex CLI missing. Run codex plugin marketplace upgrade after installing it."
-    return 0
-  fi
-  CODEX_HOME="$HOME/.codex" codex plugin marketplace upgrade
-  if command -v rex &>/dev/null; then
-    CODEX_HOME="$HOME/.codex" rex skill setup --agent codex
-  fi
 }
 
 merge_pi_settings() {

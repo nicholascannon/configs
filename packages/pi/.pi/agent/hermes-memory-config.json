@@ -1,0 +1,7 @@
+{
+  "llmModelOverride": [
+    "openai-codex/gpt-6-luna",
+    "claude-bridge/claude-haiku-5-5",
+    "openrouter/deepseek/deepseek-v4.1-flash-1214"
+  ]
+}

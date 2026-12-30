@@ -17,6 +17,8 @@
     "aws-mcp": {
       "command": "uvx",
       "args": [
+        "--python",
+        "3.13",
         "mcp-proxy-for-aws-cli==1.7.0",
         "https://aws-mcp.us-east-1.api.aws/mcp",
         "--skip-auth",

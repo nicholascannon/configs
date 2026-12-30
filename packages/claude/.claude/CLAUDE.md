@@ -126,3 +126,11 @@ something beyond the signature. Skip them on internal helpers.
 
 Existing comments: preserve them unless the code they describe changed. Do not
 add comments to code you are only incidentally touching.
+
+## Markdown Docs
+
+I read Markdown docs in Neovim, so write them for a terminal:
+
+- Hard-wrap at 80 columns (best effort). Never break a URL or a shell command to
+  fit; commands must stay copyable.
+- Prefer lists over wide tables.

@@ -12,7 +12,10 @@
     "openrouter/deepseek/deepseek-v4.1-flash-1214",
     "openai-codex/gpt-6.3-astra",
     "openai-codex/gpt-6.2-sol",
-    "openai-codex/gpt-6-luna"
+    "openai-codex/gpt-6-luna",
+    "claude-bridge/claude-opus-5-6",
+    "claude-bridge/claude-sonnet-5-6",
+    "claude-bridge/claude-haiku-5-5"
   ],
   "packages": [
     "npm:pi-vim",
@@ -21,7 +24,8 @@
     "npm:pi-subagents",
     "npm:pi-lens",
     "npm:@juicesharp/rpiv-ask-user-question",
-    "npm:pi-web-access"
+    "npm:pi-web-access",
+    "npm:pi-claude-bridge"
   ],
   "hideThinkingBlock": true,
   "piVim": {
